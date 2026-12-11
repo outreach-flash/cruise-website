@@ -4,7 +4,8 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useReducer, useRef, type FormEvent } from "react";
 import { Field } from "@/components/forms/Field";
-import type { Experience } from "@/content/types";
+import type { ExperienceRecord } from "@/content/types";
+import { bookableRange, dateAvailability } from "@/lib/booking/availability";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
 import { priceBooking, type BookingSelection } from "@/lib/booking/pricing";
@@ -49,7 +50,7 @@ type Action =
   | { type: "edit" };
 
 /** Keep compatible choices when the experience changes; clear only what no longer applies. */
-function reconcile(selection: BookingSelection, experience: Experience): BookingSelection {
+function reconcile(selection: BookingSelection, experience: ExperienceRecord): BookingSelection {
   const { options } = experience;
   return {
     date: selection.date,
@@ -93,7 +94,7 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-function init(experience: Experience): State {
+function init(experience: ExperienceRecord): State {
   const base: BookingSelection = { date: "", time: "", durationId: "", packageId: "", extras: [], guests: 2 };
   return {
     step: 0,
@@ -104,18 +105,19 @@ function init(experience: Experience): State {
   };
 }
 
-function validateDetails(experience: Experience, selection: BookingSelection, minDate: string) {
+function validateDetails(experience: ExperienceRecord, selection: BookingSelection, minDate: string) {
   const errors: Record<string, string> = {};
   const { options } = experience;
   if (!selection.date) errors.date = "Please choose a date.";
-  else if (minDate && selection.date < minDate) errors.date = "Please choose today or a future date.";
+  else if (minDate && dateAvailability(experience, selection.date, minDate) !== "ok")
+    errors.date = "That date isn't available. Please choose another.";
   if (!selection.time) errors.time = `Please choose a ${options.timeLabel.toLowerCase()}.`;
   if (options.durations && !selection.durationId) errors.durationId = "Please choose a charter duration.";
   if (options.package && !selection.packageId) errors.packageId = `Please choose a ${options.package.label.toLowerCase()}.`;
   return errors;
 }
 
-export function BookingFlow({ experience }: { experience: Experience }) {
+export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
   const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
   const formRef = useRef<HTMLFormElement>(null);
@@ -260,7 +262,7 @@ interface StepProps {
   dispatch: (action: Action) => void;
 }
 
-function StepDetails({ experience, state, dispatch, minDate }: StepProps & { experience: Experience; minDate: string }) {
+function StepDetails({ experience, state, dispatch, minDate }: StepProps & { experience: ExperienceRecord; minDate: string }) {
   const { options } = experience;
   const { selection, errors } = state;
   const set = (patch: Partial<BookingSelection>) => dispatch({ type: "selection", patch });
@@ -274,7 +276,8 @@ function StepDetails({ experience, state, dispatch, minDate }: StepProps & { exp
             id="book-date"
             name="date"
             type="date"
-            min={minDate || undefined}
+            min={minDate ? bookableRange(experience, minDate).min : undefined}
+            max={minDate ? (bookableRange(experience, minDate).max ?? undefined) : undefined}
             value={selection.date}
             onChange={(e) => set({ date: e.target.value })}
             className="field-input"
@@ -447,7 +450,7 @@ function StepContact({ state, dispatch }: StepProps) {
   );
 }
 
-function StepReview({ experience, state }: { experience: Experience; state: State }) {
+function StepReview({ experience, state }: { experience: ExperienceRecord; state: State }) {
   const isQuote = experience.bookingMode === "quote";
   return (
     <div className="grid gap-[clamp(14px,2.8dvh,28px)]">
@@ -478,7 +481,7 @@ function StepReview({ experience, state }: { experience: Experience; state: Stat
   );
 }
 
-function reviewRows(experience: Experience, state: State): [string, string][] {
+function reviewRows(experience: ExperienceRecord, state: State): [string, string][] {
   const { options } = experience;
   const { selection, contact } = state;
   const rows: [string, string][] = [
@@ -555,7 +558,7 @@ function ChipGroup({
   );
 }
 
-function SummaryList({ experience, selection, compact }: { experience: Experience; selection: BookingSelection; compact?: boolean }) {
+function SummaryList({ experience, selection, compact }: { experience: ExperienceRecord; selection: BookingSelection; compact?: boolean }) {
   const summary = priceBooking(experience, selection);
   return (
     <div aria-live="polite">
@@ -599,7 +602,7 @@ function Confirmation({
 }: {
   ref: React.Ref<HTMLDivElement>;
   reference: string;
-  experience: Experience;
+  experience: ExperienceRecord;
   selection: BookingSelection;
   contact: Contact;
   onEdit: () => void;

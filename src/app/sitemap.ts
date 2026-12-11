@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { experiences } from "@/content/experiences";
+import { getExperiences } from "@/lib/data/experiences";
 
 const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const experiences = await getExperiences();
   const paths = [
     "/",
     "/about",

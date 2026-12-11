@@ -78,3 +78,13 @@ export interface Experience {
   /** True until the operator supplies approved content (PRD §7). */
   placeholder: boolean;
 }
+
+/** An experience as stored in D1: content plus admin-controlled availability. */
+export type ExperienceRecord = Experience & {
+  enabled: boolean;
+  sortOrder: number;
+  bookingOpensOn: string | null;
+  bookingClosesOn: string | null;
+  blockedDates: string[];
+  updatedAt: string;
+};

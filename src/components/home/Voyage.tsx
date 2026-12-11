@@ -7,7 +7,6 @@ import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
-import { experiences } from "@/content/experiences";
 import type { Experience } from "@/content/types";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
@@ -19,7 +18,8 @@ const VIGNETTE =
  * scrolling steps through the chapters (replaces the old 430vh wrapper).
  * Reduced motion: four static full-viewport panels instead.
  */
-export function Voyage() {
+export function Voyage({ experiences }: { experiences: Experience[] }) {
+  const count = experiences.length;
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const trigger = useRef<ScrollTriggerType | null>(null);
@@ -44,13 +44,13 @@ export function Voyage() {
             trigger: stage.current,
             pin: true,
             start: "top top",
-            end: () => `+=${window.innerHeight * 3}`,
+            end: () => `+=${window.innerHeight * (count - 1)}`,
             scrub: 0.55,
             invalidateOnRefresh: true,
-            onUpdate: (self) => setActive(Math.min(3, Math.floor(self.progress * 4))),
+            onUpdate: (self) => setActive(Math.min(count - 1, Math.floor(self.progress * count))),
           },
         });
-        for (let i = 1; i < 4; i += 1) {
+        for (let i = 1; i < count; i += 1) {
           timeline
             .to(media[i - 1], { opacity: 0, scale: 1.015, duration: 0.8 }, i)
             .to(media[i], { opacity: 1, scale: 1.025, duration: 0.8 }, i)
@@ -71,7 +71,7 @@ export function Voyage() {
   const jumpTo = (index: number) => {
     const st = trigger.current;
     if (!st) return;
-    scrollTo(st.start + (st.end - st.start) * CHAPTER_STOPS[index], { duration: 1.1 });
+    scrollTo(st.start + (st.end - st.start) * (count === CHAPTER_STOPS.length ? CHAPTER_STOPS[index] : (index + 0.5) / count), { duration: 1.1 });
   };
 
   return (

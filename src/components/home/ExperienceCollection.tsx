@@ -2,11 +2,12 @@ import { CardRail } from "@/components/experience/CardRail";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Section } from "@/components/layout/Section";
 import { Reveal } from "@/components/motion/Reveal";
-import { experiences } from "@/content/experiences";
+import { getExperiences } from "@/lib/data/experiences";
 import { formatFromPrice } from "@/lib/booking/format";
 
 /** Home "four doors": one card per experience, leading straight to its booking page. */
-export function ExperienceCollection() {
+export async function ExperienceCollection() {
+  const experiences = await getExperiences();
   return (
     <Section
       id="experiences"

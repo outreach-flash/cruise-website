@@ -1,3 +1,4 @@
+// Seed source only: scripts/seed-experiences.ts copies this into D1. The site reads D1, not this file.
 import { images } from "./images";
 import type { Experience } from "./types";
 
@@ -258,8 +259,3 @@ export const experiences: Experience[] = [
     placeholder: true,
   },
 ];
-
-export function getExperience(slug: string | null | undefined): Experience | undefined {
-  if (!slug) return undefined;
-  return experiences.find((experience) => experience.slug === slug);
-}

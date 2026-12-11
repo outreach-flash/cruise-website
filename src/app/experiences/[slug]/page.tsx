@@ -6,15 +6,15 @@ import { Suspense, type ReactNode } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { MobileBookBar } from "@/components/experience/MobileBookBar";
 import { ScreenPlaceholder } from "@/components/layout/Section";
-import { experiences, getExperience } from "@/content/experiences";
+import { getExperience, getExperiences } from "@/lib/data/experiences";
 import { formatFromPrice } from "@/lib/booking/format";
 
-export function generateStaticParams() {
-  return experiences.map((experience) => ({ slug: experience.slug }));
+export async function generateStaticParams() {
+  return (await getExperiences()).map((experience) => ({ slug: experience.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
-  const experience = getExperience((await params).slug);
+  const experience = await getExperience((await params).slug);
   if (!experience) return {};
   return {
     title: `${experience.title} · ${experience.tripType}`,
@@ -34,7 +34,7 @@ export default function ExperiencePage({ params }: PageProps<"/experiences/[slug
 
 /** One page per experience: every detail visible on the left, booking pinned on the right. */
 async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
-  const experience = getExperience((await params).slug);
+  const experience = await getExperience((await params).slug);
   if (!experience) notFound();
 
   const price = formatFromPrice(experience);
