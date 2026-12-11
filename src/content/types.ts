@@ -47,6 +47,19 @@ export interface Experience {
   slug: string;
   category: CategorySlug;
   title: string;
+  /** Kind of trip shown as subtitle, e.g. "Private Yachts" */
+  tripType: string;
+  index: string;
+  /** Short label for chapter nav */
+  shortName: string;
+  /** Representative time shown on home cards / chapters */
+  time: string;
+  /** Card meta line, e.g. "Port Vell · 2 hours" */
+  meta: string;
+  /** Card copy */
+  description: string;
+  /** Home Voyage chapter copy */
+  chapter: { headline: [string, string]; copy: string; cta: string };
   location: string;
   /** Duration or entry window */
   duration: string;

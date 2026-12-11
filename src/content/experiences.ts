@@ -8,7 +8,6 @@ import type { CategorySlug, Experience } from "./types";
  */
 
 const standardPolicies = [
-  "Free cancellation up to 48 hours before departure.",
   "Departures may be rescheduled for weather; you choose a new date or a full refund.",
   "Please arrive 20 minutes before the listed time.",
 ];
@@ -19,6 +18,18 @@ export const experiences: Experience[] = [
     slug: "the-aurelia",
     category: "yachts",
     title: "The Aurelia",
+    tripType: "Private Yachts",
+    index: "01",
+    shortName: "Yachts",
+    time: "15:00",
+    meta: "Barcelona coast · 2–8 hours",
+    description:
+      "A private charter with crew, open decks and a flexible route along the coast—entirely at your pace.",
+    chapter: {
+      headline: ["Your own", "horizon."],
+      copy: "Cast off on a private charter with space to slow down, swim and see the coastline on your terms.",
+      cta: "Plan a private charter",
+    },
     location: "Port Vell Marina, Barcelona",
     duration: "2–8 hours",
     highlight: "Private charter with skipper and host",
@@ -53,7 +64,7 @@ export const experiences: Experience[] = [
     policies: [
       "Quoted per charter, not per guest. Party size up to 12.",
       "Your quote is held for 72 hours once issued.",
-      ...standardPolicies.slice(1),
+      ...standardPolicies,
     ],
     options: {
       timeLabel: "Start time",
@@ -74,58 +85,24 @@ export const experiences: Experience[] = [
     },
     placeholder: true,
   },
-  {
-    slug: "marea-catamaran",
-    category: "yachts",
-    title: "Marea Catamaran",
-    location: "Port Olímpic, Barcelona",
-    duration: "2–6 hours",
-    highlight: "Sailing catamaran with trampoline nets",
-    price: { from: null, unit: "quote", currency: "USD" },
-    bookingMode: "quote",
-    image: { ...images.sunset, alt: "Sailing catamaran on open water at golden hour" },
-    gallery: [
-      { ...images.sunset, alt: "Sailing catamaran on open water at golden hour" },
-      { ...images.yacht, alt: "Aerial view of a charter yacht off the coast" },
-    ],
-    overview:
-      "A 15-metre sailing catamaran built for slow afternoons: sails up, engines off, and two trampoline nets over the water. Ideal for groups who want the wind more than the speed.",
-    highlights: ["Sails up whenever the wind allows", "Trampoline nets for sunbathing", "Bluetooth sound system"],
-    schedule: [
-      { time: "Start", label: "Board at Port Olímpic" },
-      { time: "Under sail", label: "Head north along the beaches" },
-      { time: "Return", label: "Back to the marina at your chosen time" },
-    ],
-    inclusions: ["Skipper", "Soft drinks & water", "Snorkel kit"],
-    exclusions: ["Catering (available as an extra)", "Gratuities"],
-    meetingPoint: {
-      name: "Port Olímpic — Charter dock",
-      address: "Moll de Gregal, 08005 Barcelona",
-      instructions: "Look for the Marea flag at the end of the charter dock.",
-    },
-    policies: ["Quoted per charter. Party size up to 10.", ...standardPolicies.slice(1)],
-    options: {
-      timeLabel: "Start time",
-      times: ["11:00", "13:00", "15:00", "17:00"],
-      durations: [
-        { id: "2h", label: "2 hours" },
-        { id: "4h", label: "4 hours" },
-        { id: "6h", label: "6 hours" },
-      ],
-      extras: [
-        { id: "catering", label: "Tapas platter" },
-        { id: "cava", label: "Cava on board" },
-      ],
-      guests: { min: 1, max: 10, label: "Party size", note: "Priced per charter — party size does not change the unit." },
-    },
-    placeholder: true,
-  },
 
   // ───────────────────────────── Sunset (instant) ─────────────────────────────
   {
     slug: "golden-hour-cruise",
     category: "sunset",
     title: "Golden Hour Cruise",
+    tripType: "Sunset Cruises",
+    index: "02",
+    shortName: "Sunset",
+    time: "18:30",
+    meta: "Port Vell · 2 hours",
+    description:
+      "A two-hour sail timed to the last light, with an open deck and a chilled welcome drink.",
+    chapter: {
+      headline: ["Catch the city", "turning gold."],
+      copy: "A two-hour sail timed to the last light, with an open deck, a chilled welcome drink and nowhere else to be.",
+      cta: "Find a sunset cruise",
+    },
     location: "Port Vell, Barcelona",
     duration: "2 hours",
     highlight: "Chilled welcome drink on the open deck",
@@ -166,49 +143,24 @@ export const experiences: Experience[] = [
     },
     placeholder: true,
   },
-  {
-    slug: "sunset-sail-catamaran",
-    category: "sunset",
-    title: "Sunset Sail",
-    location: "Port Olímpic, Barcelona",
-    duration: "1 hour 45 min",
-    highlight: "Under sail on a catamaran, music on board",
-    price: { from: 79, unit: "per_guest", currency: "USD" },
-    bookingMode: "instant",
-    image: { ...images.yacht, alt: "Catamaran under sail along the Barcelona coast" },
-    gallery: [
-      { ...images.yacht, alt: "Catamaran under sail along the Barcelona coast" },
-      { ...images.sunset, alt: "Sun setting behind the mast" },
-    ],
-    overview: "Engines off, sails up. A shared catamaran sail with a resident DJ set and two drinks included.",
-    highlights: ["Sailing, not motoring", "Two drinks included", "Resident DJ set"],
-    schedule: [
-      { time: "−15 min", label: "Boarding at Port Olímpic" },
-      { time: "0:00", label: "Sails up, heading south" },
-      { time: "1:45", label: "Return to the marina" },
-    ],
-    inclusions: ["Two drinks", "Light snacks", "Music on board"],
-    exclusions: ["Hotel transfers"],
-    meetingPoint: {
-      name: "Port Olímpic — Dock 3",
-      address: "Moll de Mestral, 08005 Barcelona",
-      instructions: "Meet the crew at Dock 3 by the blue flag.",
-    },
-    policies: standardPolicies,
-    options: {
-      timeLabel: "Departure slot",
-      times: ["18:45", "19:30"],
-      extras: [{ id: "tapas", label: "Tapas plate", price: 18, unit: "per_guest" }],
-      guests: { min: 1, max: 10, label: "Guests" },
-    },
-    placeholder: true,
-  },
 
   // ───────────────────────────── Dinner (instant) ─────────────────────────────
   {
     slug: "skyline-dinner-cruise",
     category: "dinner",
     title: "Skyline Dinner Cruise",
+    tripType: "Dinner Cruises",
+    index: "03",
+    shortName: "Dinner",
+    time: "20:00",
+    meta: "Barcelona marina · 3 hours",
+    description:
+      "Seasonal plates, a thoughtfully set table and a city that changes with every course.",
+    chapter: {
+      headline: ["The skyline,", "served with dinner."],
+      copy: "Seasonal plates, a thoughtfully set table and a city that changes with every course. Choose your menu and settle in.",
+      cta: "Plan a dinner cruise",
+    },
     location: "Barcelona Marina",
     duration: "3 hours",
     highlight: "Four-course seasonal menu, live acoustic set",
@@ -253,55 +205,24 @@ export const experiences: Experience[] = [
     },
     placeholder: true,
   },
-  {
-    slug: "chefs-table-at-sea",
-    category: "dinner",
-    title: "Chef's Table at Sea",
-    location: "Port Vell, Barcelona",
-    duration: "3 hours 30 min",
-    highlight: "Seven-course tasting menu for twelve",
-    price: { from: 140, unit: "per_guest", currency: "USD" },
-    bookingMode: "instant",
-    image: { ...images.dinner, alt: "Long chef's table set with candles" },
-    gallery: [
-      { ...images.dinner, alt: "Long chef's table set with candles" },
-      { ...images.sunset, alt: "Evening light over the water" },
-    ],
-    overview: "One long table, twelve guests and a seven-course tasting menu cooked on board.",
-    highlights: ["Seven-course tasting menu", "Cooked on board", "Maximum twelve guests"],
-    schedule: [
-      { time: "−20 min", label: "Boarding at Port Vell" },
-      { time: "0:00", label: "Snacks and aperitif" },
-      { time: "3:30", label: "Return" },
-    ],
-    inclusions: ["Tasting menu", "Aperitif", "Water & coffee"],
-    exclusions: ["Wine pairing (available as a package)"],
-    meetingPoint: {
-      name: "Port Vell — Pier C",
-      address: "Moll de la Fusta, 08039 Barcelona",
-      instructions: "Please share dietary requirements when booking.",
-    },
-    policies: standardPolicies,
-    options: {
-      timeLabel: "Sailing time",
-      times: ["20:00"],
-      package: {
-        label: "Seating package",
-        choices: [
-          { id: "tasting", label: "Tasting menu", price: 0, unit: "per_guest" },
-          { id: "tasting-pairing", label: "Tasting + wine pairing", price: 55, unit: "per_guest" },
-        ],
-      },
-      guests: { min: 1, max: 12, label: "Guests" },
-    },
-    placeholder: true,
-  },
 
   // ───────────────────────────── Casinos (instant) ─────────────────────────────
   {
     slug: "casino-night",
     category: "casinos",
     title: "Casino Night",
+    tripType: "Casino Nights",
+    index: "04",
+    shortName: "Casinos",
+    time: "23:00",
+    meta: "Port Olímpic · Evening entry",
+    description:
+      "Hosted entry, a welcome drink and your choice of gaming pass arranged before arrival.",
+    chapter: {
+      headline: ["When the lights", "come on."],
+      copy: "Trade open water for an intimate gaming room. Your visit, pass and preferred table—all arranged before arrival.",
+      cta: "Plan a casino night",
+    },
     location: "Port Olímpic, Barcelona",
     duration: "Entry 21:00–02:00",
     highlight: "Hosted entry and a welcome drink",
@@ -324,7 +245,7 @@ export const experiences: Experience[] = [
       address: "Carrer de la Marina 19–21, 08005 Barcelona",
       instructions: "Valid photo ID required. Smart dress code; no sportswear.",
     },
-    policies: ["Guests must be 18 or over with valid photo ID.", ...standardPolicies.slice(0, 1)],
+    policies: ["Guests must be 18 or over with valid photo ID."],
     options: {
       timeLabel: "Entry window",
       times: ["21:00–23:00", "23:00–01:00", "01:00–02:00"],
@@ -337,42 +258,6 @@ export const experiences: Experience[] = [
         ],
       },
       guests: { min: 1, max: 8, label: "Eligible guests", note: "All guests must be 18+ with photo ID." },
-    },
-    placeholder: true,
-  },
-  {
-    slug: "high-roller-evening",
-    category: "casinos",
-    title: "High Roller Evening",
-    location: "Port Olímpic, Barcelona",
-    duration: "Entry 22:00–00:00",
-    highlight: "Private salon with a dedicated host",
-    price: { from: 120, unit: "per_guest", currency: "USD" },
-    bookingMode: "instant",
-    image: { ...images.casino, alt: "Private gaming salon with roulette table" },
-    gallery: [{ ...images.casino, alt: "Private gaming salon with roulette table" }],
-    overview: "A private salon, a dedicated host and a late supper — for groups who'd rather not share the table.",
-    highlights: ["Private salon", "Dedicated host", "Late supper"],
-    schedule: [
-      { time: "Entry", label: "Arrive within your entry window" },
-      { time: "Midnight", label: "Late supper served" },
-    ],
-    inclusions: ["Private salon access", "Host", "Late supper"],
-    exclusions: ["Gaming chips"],
-    meetingPoint: {
-      name: "Waterfront casino — Salon entrance",
-      address: "Carrer de la Marina 19–21, 08005 Barcelona",
-      instructions: "Valid photo ID required.",
-    },
-    policies: ["Guests must be 18 or over with valid photo ID.", ...standardPolicies.slice(0, 1)],
-    options: {
-      timeLabel: "Entry window",
-      times: ["22:00–00:00"],
-      package: {
-        label: "Pass tier",
-        choices: [{ id: "salon", label: "Salon pass", price: 0, unit: "per_guest" }],
-      },
-      guests: { min: 2, max: 8, label: "Eligible guests", note: "All guests must be 18+ with photo ID." },
     },
     placeholder: true,
   },
