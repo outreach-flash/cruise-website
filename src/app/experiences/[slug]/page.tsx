@@ -1,0 +1,174 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { BookingFlow } from "@/components/booking/BookingFlow";
+import { MobileBookBar } from "@/components/experience/MobileBookBar";
+import { ScreenPlaceholder } from "@/components/layout/Section";
+import { experiences, getExperience } from "@/content/experiences";
+import { formatFromPrice } from "@/lib/booking/format";
+
+export function generateStaticParams() {
+  return experiences.map((experience) => ({ slug: experience.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
+  const experience = getExperience((await params).slug);
+  if (!experience) return {};
+  return {
+    title: `${experience.title} · ${experience.tripType}`,
+    description: experience.overview,
+    openGraph: { images: [{ url: experience.image.src, alt: experience.image.alt }] },
+  };
+}
+
+export default function ExperiencePage({ params }: PageProps<"/experiences/[slug]">) {
+  // URL data stays behind Suspense so the App Shell can be shared (Partial Prefetching).
+  return (
+    <Suspense fallback={<ScreenPlaceholder />}>
+      <ExperienceContent params={params} />
+    </Suspense>
+  );
+}
+
+/** One page per experience: every detail visible on the left, booking pinned on the right. */
+async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
+  const experience = getExperience((await params).slug);
+  if (!experience) notFound();
+
+  const price = formatFromPrice(experience);
+  const isQuote = experience.bookingMode === "quote";
+  const [lead, ...rest] = experience.gallery.slice(0, 3);
+  const facts: [string, string][] = [
+    ["Duration", experience.duration],
+    ["Party size", `${experience.options.guests.min}–${experience.options.guests.max} guests`],
+    ["Meeting point", experience.meetingPoint.name],
+    [price.label, [price.value, price.suffix].filter(Boolean).join(" ")],
+  ];
+
+  return (
+    <>
+      <div className="bg-paper section-pad pb-[clamp(32px,6dvh,72px)] pt-[calc(var(--header-h)+clamp(12px,3dvh,32px))] max-lg:pb-[96px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:items-start lg:gap-[clamp(32px,4vw,72px)]">
+        <article aria-labelledby="experience-title" className="min-w-0">
+          <nav aria-label="Breadcrumb" className="micro mb-3 text-ink-700">
+            <Link href="/#experiences" className="hover:text-ink-950">
+              Experiences
+            </Link>{" "}
+            / {experience.title}
+          </nav>
+
+          <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:grid-rows-2">
+            <Photo image={lead} className="aspect-[4/3] sm:row-span-2 sm:aspect-auto" sizes="(min-width: 1024px) 40vw, 100vw" priority />
+            {rest.map((image) => (
+              <Photo key={image.src} image={image} className="aspect-[4/3] max-sm:hidden" sizes="(min-width: 1024px) 20vw, 33vw" />
+            ))}
+          </div>
+
+          <p className="eyebrow mb-2 mt-6 text-ink-700">{experience.tripType}</p>
+          <h1 id="experience-title" className="display-heading mb-3 text-[clamp(40px,min(5vw,8dvh),72px)]">
+            {experience.title}
+          </h1>
+          <p className="micro mb-5 text-ink-700">{experience.location}</p>
+          {experience.placeholder && <p className="micro mb-5 text-ink-700">Sample listing — operator details, photos and prices pending</p>}
+
+          <dl className="m-0 grid grid-cols-2 gap-px border border-mist bg-mist md:grid-cols-4">
+            {facts.map(([label, value]) => (
+              <div key={label} className="bg-paper p-4">
+                <dt className="micro mb-1 text-ink-700">{label}</dt>
+                <dd className="m-0 text-[15px] leading-snug">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <Block title="About this experience">
+            <p className="mb-4 max-w-[62ch] text-[16px] leading-relaxed">{experience.overview}</p>
+            <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-3 md:gap-6">
+              {experience.highlights.map((highlight) => (
+                <li key={highlight} className="border-t border-ink-950 pt-3 text-[14px] leading-snug">
+                  {highlight}
+                </li>
+              ))}
+            </ul>
+          </Block>
+
+          <Block title="What's included">
+            <div className="grid gap-6 sm:grid-cols-2">
+              <List title="Included" items={experience.inclusions} mark="+" />
+              <List title="Not included" items={experience.exclusions} mark="–" />
+            </div>
+          </Block>
+
+          <Block title="Schedule">
+            <ol className="m-0 max-w-[62ch] list-none p-0">
+              {experience.schedule.map((item) => (
+                <li key={item.time + item.label} className="grid grid-cols-[96px_1fr] gap-3 border-t border-mist py-2.5 text-[15px]">
+                  <span className="micro pt-1 text-ink-700">{item.time}</span>
+                  {item.label}
+                </li>
+              ))}
+            </ol>
+          </Block>
+
+          <div className="grid gap-x-12 md:grid-cols-2">
+            <Block title="Meeting point">
+              <p className="mb-1 font-display text-[24px] leading-tight">{experience.meetingPoint.name}</p>
+              <p className="micro mb-3 text-ink-700">{experience.meetingPoint.address}</p>
+              <p className="m-0 max-w-[48ch] text-[15px] leading-relaxed">{experience.meetingPoint.instructions}</p>
+            </Block>
+            <Block title="Good to know">
+              <List items={experience.policies} mark="·" />
+            </Block>
+          </div>
+        </article>
+
+        <div className="mt-10 lg:sticky lg:top-[calc(var(--header-h)+16px)] lg:mt-0">
+          <BookingFlow experience={experience} />
+        </div>
+      </div>
+
+      <MobileBookBar
+        href="#book"
+        label={isQuote ? "Request a quote" : "Book now"}
+        priceLabel={price.label}
+        priceValue={price.value}
+        priceSuffix={price.suffix}
+      />
+    </>
+  );
+}
+
+function Photo({ image, className, sizes, priority }: { image: { src: string; alt: string }; className: string; sizes: string; priority?: boolean }) {
+  return (
+    <div className={`relative overflow-hidden bg-ink-900 ${className}`}>
+      <Image src={image.src} alt={image.alt} fill sizes={sizes} priority={priority} className="object-cover" />
+    </div>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-[clamp(28px,5dvh,48px)]">
+      <h2 className="mb-4 border-b border-ink-950 pb-2 font-display text-[clamp(24px,3.2dvh,30px)] font-normal leading-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function List({ title, items, mark }: { title?: string; items: string[]; mark: string }) {
+  return (
+    <div>
+      {title && <p className="micro mb-2 text-ink-700">{title}</p>}
+      <ul className="m-0 list-none space-y-2 p-0 text-[15px] leading-snug">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span aria-hidden="true" className="text-copper-deep">
+              {mark}
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

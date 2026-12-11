@@ -6,7 +6,6 @@ import { ScrollLink } from "./ScrollLink";
 const footerLinks = [
   { href: "/#experiences", label: "Experiences" },
   { href: "/#voyage", label: "Voyage" },
-  { href: "/book", label: "Booking" },
   { href: "/about", label: "About us" },
   { href: "/contact", label: "Contact" },
 ];
@@ -33,7 +32,7 @@ export function SiteFooter() {
           <br />
           <em>like to go?</em>
         </h2>
-        <ScrollLink href="/book" className="text-link self-start text-white hover:text-brass">
+        <ScrollLink href="/#experiences" className="text-link self-start text-white hover:text-brass">
           Plan your experience <span aria-hidden="true">↗</span>
         </ScrollLink>
       </div>

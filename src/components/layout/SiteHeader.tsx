@@ -15,7 +15,7 @@ const navigation = [
 ];
 
 /** Routes whose first screen is not a dark photograph get a solid header from the start. */
-const SOLID_ROUTES = ["/book"];
+const SOLID_ROUTES = ["/experiences/"];
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -105,7 +105,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <ScrollLink
-            href="/book"
+            href="/#experiences"
             className="inline-flex min-h-11 items-center border border-white/55 px-4 py-3 text-[12px] transition-colors hover:bg-white hover:text-ink-950 max-md:px-3 max-md:text-[10px]"
             onClick={closeMenu}
           >

@@ -1,23 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useReducer, useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, type FormEvent } from "react";
 import { Field } from "@/components/forms/Field";
-import { Section } from "@/components/layout/Section";
-import { categories } from "@/content/categories";
-import { experiences, getExperience } from "@/content/experiences";
-import { images } from "@/content/images";
-import type { CategorySlug, Experience } from "@/content/types";
+import type { Experience } from "@/content/types";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
 import { priceBooking, type BookingSelection } from "@/lib/booking/pricing";
 import { createReference } from "@/lib/booking/reference";
 import { contactMethods, fieldErrors, guestContactSchema, type ContactMethod } from "@/lib/booking/schema";
 
-const STEPS = ["Experience", "Details", "Your details", "Review"] as const;
+const STEPS = ["Details", "Your details", "Review"] as const;
 
 const METHOD_LABEL: Record<ContactMethod, { label: string; field: string; type: string; placeholder: string; autoComplete: string }> = {
   email: { label: "Email", field: "Email address", type: "email", placeholder: "alex@example.com", autoComplete: "email" },
@@ -39,8 +33,6 @@ interface Contact {
 
 interface State {
   step: number;
-  slug: string | null;
-  browse: CategorySlug;
   selection: BookingSelection;
   contact: Contact;
   errors: Record<string, string>;
@@ -48,8 +40,6 @@ interface State {
 }
 
 type Action =
-  | { type: "select"; slug: string; advance?: boolean }
-  | { type: "browse"; category: CategorySlug }
   | { type: "selection"; patch: Partial<BookingSelection> }
   | { type: "toggleExtra"; id: string }
   | { type: "contact"; patch: Partial<Contact> }
@@ -82,21 +72,6 @@ function withoutKeys(errors: Record<string, string>, keys: string[]) {
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case "select": {
-      const experience = getExperience(action.slug);
-      if (!experience) return state;
-      return {
-        ...state,
-        slug: experience.slug,
-        browse: experience.category,
-        selection: reconcile(state.selection, experience),
-        errors: {},
-        reference: null,
-        step: action.advance ? Math.max(state.step, 1) : state.step,
-      };
-    }
-    case "browse":
-      return { ...state, browse: action.category };
     case "selection":
       return { ...state, selection: { ...state.selection, ...action.patch }, errors: withoutKeys(state.errors, Object.keys(action.patch)) };
     case "toggleExtra": {
@@ -114,18 +89,15 @@ function reducer(state: State, action: Action): State {
     case "submitted":
       return { ...state, reference: action.reference };
     case "edit":
-      return { ...state, reference: null, step: 1 };
+      return { ...state, reference: null, step: 0 };
   }
 }
 
-function init(slug: string | null): State {
-  const experience = getExperience(slug);
+function init(experience: Experience): State {
   const base: BookingSelection = { date: "", time: "", durationId: "", packageId: "", extras: [], guests: 2 };
   return {
-    step: experience ? 1 : 0,
-    slug: experience?.slug ?? null,
-    browse: experience?.category ?? categories[0].slug,
-    selection: experience ? reconcile(base, experience) : base,
+    step: 0,
+    selection: reconcile(base, experience),
     contact: { name: "", method: "email", value: "", notes: "" },
     errors: {},
     reference: null,
@@ -143,31 +115,12 @@ function validateDetails(experience: Experience, selection: BookingSelection, mi
   return errors;
 }
 
-export function BookingFlow() {
-  const searchParams = useSearchParams();
-  const param = searchParams.get("experience");
-  const [state, dispatch] = useReducer(reducer, param, init);
-  const lastParam = useRef(param);
+export function BookingFlow({ experience }: { experience: Experience }) {
+  const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
   const formRef = useRef<HTMLFormElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
-
-  const experience = getExperience(state.slug);
-
-  // Arriving via a new ?experience= link while this page is preserved by <Activity>.
-  useEffect(() => {
-    if (param === lastParam.current) return;
-    lastParam.current = param;
-    if (param && getExperience(param)) dispatch({ type: "select", slug: param, advance: true });
-  }, [param]);
-
-  // Keep the URL shareable as the guest switches experiences.
-  useEffect(() => {
-    if (!state.slug || state.slug === lastParam.current) return;
-    lastParam.current = state.slug;
-    window.history.replaceState(null, "", `/book?experience=${state.slug}`);
-  }, [state.slug]);
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
@@ -190,25 +143,16 @@ export function BookingFlow() {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (state.step === 0) {
-      if (!experience) {
-        dispatch({ type: "errors", errors: { experience: "Please choose an experience to continue." } });
-        return;
-      }
-      dispatch({ type: "step", step: 1 });
-      return;
-    }
-    if (!experience) return;
-    if (state.step === 1) {
       const errors = validateDetails(experience, state.selection, minDate);
       if (Object.keys(errors).length) {
         dispatch({ type: "errors", errors });
         focusFirstError(errors);
         return;
       }
-      dispatch({ type: "step", step: 2 });
+      dispatch({ type: "step", step: 1 });
       return;
     }
-    if (state.step === 2) {
+    if (state.step === 1) {
       const parsed = guestContactSchema.safeParse(state.contact);
       if (!parsed.success) {
         const errors = fieldErrors(parsed.error);
@@ -216,13 +160,13 @@ export function BookingFlow() {
         focusFirstError(errors);
         return;
       }
-      dispatch({ type: "step", step: 3 });
+      dispatch({ type: "step", step: 2 });
       return;
     }
     // Review → submit. Re-validate everything (slot or rate could have changed in Phase 1).
     const detailErrors = validateDetails(experience, state.selection, minDate);
     if (Object.keys(detailErrors).length) {
-      dispatch({ type: "step", step: 1 });
+      dispatch({ type: "step", step: 0 });
       dispatch({ type: "errors", errors: detailErrors });
       focusFirstError(detailErrors);
       return;
@@ -230,110 +174,82 @@ export function BookingFlow() {
     dispatch({ type: "submitted", reference: createReference() });
   };
 
-  const summary = experience ? priceBooking(experience, state.selection) : null;
-  const totalText = !summary ? "" : summary.kind === "quote" ? "Quote requested" : formatMoney(summary.total, summary.currency);
-  const isQuote = experience?.bookingMode === "quote";
-  const heroImage = experience?.image ?? images.yacht;
+  const summary = priceBooking(experience, state.selection);
+  const totalText = summary.kind === "quote" ? "On request" : formatMoney(summary.total, summary.currency);
+  const isQuote = experience.bookingMode === "quote";
+  const price = formatFromPrice(experience);
 
   return (
-    <Section aria-labelledby="book-title" className="flex bg-paper pt-[calc(var(--header-h)*0.82)]">
-      <div className="grid min-h-0 w-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        {/* Left: what is being booked (always visible on desktop, PRD §4) */}
-        <aside className="relative hidden min-h-0 flex-col bg-ink-950 text-white lg:flex" aria-label="Your booking">
-          <div className="relative min-h-0 flex-1">
-            <Image src={heroImage.src} alt={experience ? heroImage.alt : ""} fill sizes="40vw" className="object-cover" style={{ objectPosition: heroImage.position }} />
-            <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,24,34,.85),transparent_60%)]" aria-hidden="true" />
-            <div className="absolute inset-x-[clamp(20px,3vw,48px)] bottom-[clamp(16px,3dvh,32px)]">
-              <p className="micro mb-2 text-white/75">{experience ? `${experience.location} · ${experience.duration}` : "The Waterline"}</p>
-              <p className="display-heading m-0 text-[clamp(36px,min(4vw,7dvh),64px)]">{experience?.title ?? "Choose your experience"}</p>
-            </div>
-          </div>
-          {experience && (
-            <div className="m-[clamp(12px,2.5dvh,28px)] bg-paper-blue p-[clamp(14px,2.5dvh,24px)] text-ink-950">
-              <SummaryList experience={experience} selection={state.selection} compact />
-            </div>
-          )}
-        </aside>
+    <div
+      id="book"
+      role="region"
+      aria-labelledby="book-title"
+      className="flex scroll-mt-[calc(var(--header-h)+16px)] flex-col border border-mist bg-white p-[clamp(16px,2.4dvh,24px)] lg:max-h-[calc(100dvh-var(--header-h)-32px)]"
+    >
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-mist pb-3">
+        <h2 id="book-title" className="m-0 font-display text-[24px] font-normal leading-tight">
+          {isQuote ? "Request a quote" : "Book this experience"}
+        </h2>
+        <p className="m-0 whitespace-nowrap font-display text-[20px] leading-tight">
+          <span className="micro mr-1.5 text-ink-700">{price.label}</span>
+          {price.value} {price.suffix && <small className="font-body text-[12px]">{price.suffix}</small>}
+        </p>
+      </div>
 
-        {/* Right: steps */}
-        <div className="flex min-h-0 flex-col section-pad py-[clamp(12px,3dvh,40px)] lg:px-[clamp(32px,4.5vw,80px)]">
-          {experience && (
-            <div className="mb-3 flex items-center gap-3 border-b border-mist pb-3 lg:hidden">
-              <div className="relative size-[52px] flex-none overflow-hidden bg-ink-900">
-                <Image src={experience.image.src} alt="" fill sizes="52px" className="object-cover" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="m-0 truncate font-display text-[22px] leading-tight">{experience.title}</p>
-                <p className="micro m-0 truncate text-ink-700">{experience.location}</p>
-              </div>
-              {!state.reference && state.step > 0 && (
-                <button type="button" className="min-h-11 border-b border-current text-[11px]" onClick={() => dispatch({ type: "step", step: 0 })}>
-                  Change
+      {state.reference ? (
+        <Confirmation
+          ref={confirmRef}
+          reference={state.reference}
+          experience={experience}
+          selection={state.selection}
+          contact={state.contact}
+          onEdit={() => dispatch({ type: "edit" })}
+        />
+      ) : (
+        <>
+          <ol className="mb-3 grid list-none grid-cols-3 gap-2 p-0" aria-label="Booking steps">
+            {STEPS.map((label, index) => (
+              <li key={label} aria-current={state.step === index ? "step" : undefined}>
+                <span className={clsx("block h-px", index <= state.step ? "bg-ink-950" : "bg-mist")} />
+                <span className={clsx("micro mt-2 block truncate", index === state.step ? "text-ink-950" : "text-ink-700")}>
+                  {index + 1} · {label}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <form ref={formRef} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col" aria-label={`Step ${state.step + 1}: ${STEPS[state.step]}`}>
+            <div ref={contentRef} data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pr-1">
+              {state.step === 0 && (
+                <>
+                  <StepDetails experience={experience} state={state} dispatch={dispatch} minDate={minDate} />
+                  <div className="mt-5 bg-paper-blue p-4">
+                    <SummaryList experience={experience} selection={state.selection} compact />
+                  </div>
+                </>
+              )}
+              {state.step === 1 && <StepContact state={state} dispatch={dispatch} />}
+              {state.step === 2 && <StepReview experience={experience} state={state} />}
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-mist pt-3">
+              {state.step > 0 && (
+                <button type="button" className="ghost-button" onClick={() => dispatch({ type: "step", step: state.step - 1 })}>
+                  <span aria-hidden="true">←</span> Back
                 </button>
               )}
+              <p className="m-0 ml-auto text-right text-[13px] leading-tight" aria-live="polite">
+                <span className="micro block text-ink-700">{isQuote ? "Price" : "Total"}</span>
+                {totalText}
+              </p>
+              <button type="submit" className="primary-button flex-none">
+                {state.step < 2 ? "Continue" : isQuote ? "Send quote request" : "Send booking request"} <span aria-hidden="true">→</span>
+              </button>
             </div>
-          )}
-
-          <h1 id="book-title" className="sr-only">
-            Book your experience
-          </h1>
-
-          {state.reference && experience ? (
-            <Confirmation
-              ref={confirmRef}
-              reference={state.reference}
-              experience={experience}
-              selection={state.selection}
-              contact={state.contact}
-              onEdit={() => dispatch({ type: "edit" })}
-            />
-          ) : (
-            <>
-              <ol className="mb-[clamp(12px,3dvh,32px)] grid list-none grid-cols-4 gap-2 p-0" aria-label="Booking steps">
-                {STEPS.map((label, index) => (
-                  <li key={label} aria-current={state.step === index ? "step" : undefined} className="group">
-                    <span className={clsx("block h-px", index <= state.step ? "bg-ink-950" : "bg-mist")} />
-                    <span className={clsx("micro mt-2 block truncate", index === state.step ? "text-ink-950" : "text-ink-700/70")}>
-                      <span className="max-sm:hidden">{String(index + 1).padStart(2, "0")} · </span>
-                      {label}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <form ref={formRef} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col" aria-label={`Step ${state.step + 1}: ${STEPS[state.step]}`}>
-                <div ref={contentRef} data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pr-1">
-                  {state.step === 0 && <StepExperience state={state} dispatch={dispatch} />}
-                  {state.step === 1 && experience && <StepDetails experience={experience} state={state} dispatch={dispatch} minDate={minDate} />}
-                  {state.step === 2 && <StepContact state={state} dispatch={dispatch} />}
-                  {state.step === 3 && experience && <StepReview experience={experience} state={state} />}
-                </div>
-
-                <div className="flex items-center gap-4 border-t border-mist pt-[clamp(10px,2dvh,20px)]">
-                  {state.step > 0 && (
-                    <button type="button" className="ghost-button" onClick={() => dispatch({ type: "step", step: state.step - 1 })}>
-                      <span aria-hidden="true">←</span> Back
-                    </button>
-                  )}
-                  <p className="m-0 ml-auto text-right text-[12px] leading-tight lg:hidden" aria-live="polite">
-                    {experience && (
-                      <>
-                        <span className="micro block text-ink-700">{isQuote ? "Price" : "Total"}</span>
-                        {totalText}
-                      </>
-                    )}
-                  </p>
-                  <button type="submit" className="primary-button min-w-[220px] max-sm:min-w-0 lg:ml-auto">
-                    {state.step < 3 ? "Continue" : isQuote ? "Submit quote request" : "Submit booking request"}{" "}
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </form>
-            </>
-          )}
-        </div>
-      </div>
-    </Section>
+          </form>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -344,65 +260,6 @@ interface StepProps {
   dispatch: (action: Action) => void;
 }
 
-function StepExperience({ state, dispatch }: StepProps) {
-  const list = experiences.filter((experience) => experience.category === state.browse);
-  return (
-    <div>
-      <StepTitle title="Choose your" emphasis="experience." note="Pick a category, then the experience you'd like to book." />
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Category">
-        {categories.map((category) => (
-          <button
-            key={category.slug}
-            type="button"
-            aria-pressed={state.browse === category.slug}
-            onClick={() => dispatch({ type: "browse", category: category.slug })}
-            className="inline-flex min-h-10 items-center border border-ink-950/25 px-4 text-[11px] tracking-[0.06em] transition-colors hover:border-ink-950 aria-pressed:border-ink-950 aria-pressed:bg-ink-950 aria-pressed:text-white"
-          >
-            {category.shortName}
-          </button>
-        ))}
-      </div>
-      <fieldset className="m-0 border-0 p-0">
-        <legend className="field-label mb-3">Experience</legend>
-        <div className="grid gap-3">
-          {list.map((experience) => {
-            const price = formatFromPrice(experience);
-            return (
-              <label
-                key={experience.slug}
-                className="flex cursor-pointer items-center gap-4 border border-mist p-3 transition-colors hover:border-ink-950/50 has-[:checked]:border-ink-950 has-[:checked]:bg-paper-blue has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-copper"
-              >
-                <input
-                  type="radio"
-                  name="experience"
-                  value={experience.slug}
-                  checked={state.slug === experience.slug}
-                  onChange={() => dispatch({ type: "select", slug: experience.slug })}
-                  className="sr-only"
-                />
-                <span className="relative h-[60px] w-[80px] flex-none overflow-hidden bg-ink-900">
-                  <Image src={experience.image.src} alt="" fill sizes="80px" className="object-cover" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[22px] leading-tight">{experience.title}</span>
-                  <span className="micro block truncate text-ink-700">
-                    {experience.location} · {experience.duration}
-                  </span>
-                </span>
-                <span className="whitespace-nowrap text-right text-[12px]">
-                  <span className="micro block text-ink-700">{price.label}</span>
-                  {price.value} {price.suffix}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      {state.errors.experience && <p className="mt-3 text-[12px] text-error">{state.errors.experience}</p>}
-    </div>
-  );
-}
-
 function StepDetails({ experience, state, dispatch, minDate }: StepProps & { experience: Experience; minDate: string }) {
   const { options } = experience;
   const { selection, errors } = state;
@@ -410,9 +267,8 @@ function StepDetails({ experience, state, dispatch, minDate }: StepProps & { exp
 
   return (
     <div className="grid gap-[clamp(14px,2.8dvh,28px)]">
-      <StepTitle title="Shape your" emphasis="experience." note="Only the options this experience offers are shown." />
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-5">
         <Field label="Date" htmlFor="book-date" error={errors.date}>
           <input
             id="book-date"
@@ -545,7 +401,7 @@ function StepContact({ state, dispatch }: StepProps) {
 
   return (
     <div className="grid gap-[clamp(14px,2.8dvh,28px)]">
-      <StepTitle title="How should we" emphasis="reach you?" note="We use this only for this booking." />
+      <p className="m-0 text-[13px] text-ink-700">How should we reach you? We use this only for this booking.</p>
       <Field label="Your name" htmlFor="book-name" error={errors.name}>
         <input
           id="book-name"
@@ -646,9 +502,9 @@ function reviewRows(experience: Experience, state: State): [string, string][] {
 function StepTitle({ title, emphasis, note }: { title: string; emphasis: string; note?: string }) {
   return (
     <div>
-      <h2 className="display-heading mb-2 text-[clamp(36px,min(4.4vw,7dvh),68px)]">
+      <h3 className="display-heading mb-1 text-[clamp(26px,3.6dvh,34px)]">
         {title} <em>{emphasis}</em>
-      </h2>
+      </h3>
       {note && <p className="m-0 max-w-[52ch] text-[14px] text-ink-700">{note}</p>}
     </div>
   );
@@ -755,11 +611,11 @@ function Confirmation({
         ✓
       </span>
       <p className="eyebrow mb-2 text-ink-700">Request received</p>
-      <h2 className="display-heading mb-4 text-[clamp(40px,min(5vw,8dvh),80px)]">
+      <h3 className="display-heading mb-4 text-[clamp(30px,4.4dvh,40px)]">
         Your reference
         <br />
         <em>{reference}</em>
-      </h2>
+      </h3>
       <p className="mb-4 inline-flex items-center gap-2 self-start bg-paper-blue px-3 py-2 text-[12px]">
         <span className="size-2 rounded-full bg-copper" aria-hidden="true" />
         {isQuote ? "Awaiting operator quote" : "Awaiting operator confirmation"}
@@ -772,7 +628,7 @@ function Confirmation({
       </p>
       <p className="micro mb-6 text-ink-700">Concept demonstration — no request was transmitted or stored.</p>
       <div className="no-print flex flex-wrap items-center gap-x-6 gap-y-2">
-        <button type="button" className="primary-button min-w-[200px]" onClick={() => window.print()}>
+        <button type="button" className="primary-button" onClick={() => window.print()}>
           Print receipt <span aria-hidden="true">↗</span>
         </button>
         <button type="button" className="ghost-button" onClick={onEdit}>
@@ -783,13 +639,5 @@ function Confirmation({
         </Link>
       </div>
     </div>
-  );
-}
-
-export function BookingFallback({ children }: { children?: ReactNode }) {
-  return (
-    <Section className="flex items-center justify-center bg-paper pt-[calc(var(--header-h)*0.82)]">
-      <p className="micro text-ink-700">{children ?? "Preparing your booking…"}</p>
-    </Section>
   );
 }

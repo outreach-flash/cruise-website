@@ -1,9 +1,8 @@
 /**
  * Content model. Mirrors the Phase 1 Payload CMS collections
- * (categories, experiences, packages/extras) so only the data source changes later.
+ * (experiences, packages/extras) so only the data source changes later.
  */
 
-export type CategorySlug = "yachts" | "sunset" | "dinner" | "casinos";
 
 /** Price units are data, not decoration (PRD §2). */
 export type PriceUnit = "per_guest" | "per_charter" | "quote";
@@ -45,7 +44,6 @@ export interface ExperienceOptions {
 
 export interface Experience {
   slug: string;
-  category: CategorySlug;
   title: string;
   /** Kind of trip shown as subtitle, e.g. "Private Yachts" */
   tripType: string;
@@ -79,31 +77,4 @@ export interface Experience {
   options: ExperienceOptions;
   /** True until the operator supplies approved content (PRD §7). */
   placeholder: boolean;
-}
-
-export interface Category {
-  slug: CategorySlug;
-  index: string;
-  name: string;
-  /** Short label for chips / chapter nav */
-  shortName: string;
-  time: string;
-  meta: string;
-  description: string;
-  priceLabel: string;
-  priceValue: string;
-  priceSuffix?: string;
-  image: ImageAsset;
-  /** Experience pre-selected when this category is chosen in the home planner */
-  featured: string;
-  chapter: {
-    headline: [string, string];
-    copy: string;
-    cta: string;
-  };
-  hero: {
-    eyebrow: string;
-    headline: [string, string];
-    intro: string;
-  };
 }

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 /**
- * PRD §3 mobile: the booking panel collapses into a bottom action bar that stays
- * visible while reading — and steps aside when the footer arrives.
+ * Mobile: a bottom action bar that stays visible while reading and jumps to the
+ * booking form — stepping aside once the form or the footer is on screen.
  */
 export function MobileBookBar({
   href,
@@ -23,11 +23,22 @@ export function MobileBookBar({
 }) {
   const [footerVisible, setFooterVisible] = useState(false);
 
+  // Step aside while the footer or the booking form itself is on screen, so it never covers the form's buttons.
   useEffect(() => {
-    const footer = document.querySelector(".site-footer");
-    if (!footer) return;
-    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), { threshold: 0 });
-    observer.observe(footer);
+    const targets = [...document.querySelectorAll(".site-footer, #book")];
+    if (!targets.length) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        setFooterVisible(visible.size > 0);
+      },
+      { threshold: 0 },
+    );
+    targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
   }, []);
 

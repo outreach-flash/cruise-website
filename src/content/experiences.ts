@@ -1,5 +1,5 @@
 import { images } from "./images";
-import type { CategorySlug, Experience } from "./types";
+import type { Experience } from "./types";
 
 /**
  * SAMPLE LISTINGS — placeholder content until the operator supplies approved
@@ -16,7 +16,6 @@ export const experiences: Experience[] = [
   // ───────────────────────────── Yachts (quote) ─────────────────────────────
   {
     slug: "the-aurelia",
-    category: "yachts",
     title: "The Aurelia",
     tripType: "Private Yachts",
     index: "01",
@@ -89,7 +88,6 @@ export const experiences: Experience[] = [
   // ───────────────────────────── Sunset (instant) ─────────────────────────────
   {
     slug: "golden-hour-cruise",
-    category: "sunset",
     title: "Golden Hour Cruise",
     tripType: "Sunset Cruises",
     index: "02",
@@ -147,7 +145,6 @@ export const experiences: Experience[] = [
   // ───────────────────────────── Dinner (instant) ─────────────────────────────
   {
     slug: "skyline-dinner-cruise",
-    category: "dinner",
     title: "Skyline Dinner Cruise",
     tripType: "Dinner Cruises",
     index: "03",
@@ -209,7 +206,6 @@ export const experiences: Experience[] = [
   // ───────────────────────────── Casinos (instant) ─────────────────────────────
   {
     slug: "casino-night",
-    category: "casinos",
     title: "Casino Night",
     tripType: "Casino Nights",
     index: "04",
@@ -266,8 +262,4 @@ export const experiences: Experience[] = [
 export function getExperience(slug: string | null | undefined): Experience | undefined {
   if (!slug) return undefined;
   return experiences.find((experience) => experience.slug === slug);
-}
-
-export function getExperiencesByCategory(category: CategorySlug): Experience[] {
-  return experiences.filter((experience) => experience.category === category);
 }
