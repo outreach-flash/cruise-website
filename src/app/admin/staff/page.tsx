@@ -7,18 +7,19 @@ import { ROLES } from "@/lib/admin/staff-rules";
 import { requireAbility } from "@/lib/auth/dal";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { ActionForm } from "../ActionForm";
+import { Badge, Card, LOADING, PageHeader } from "../components";
 import { createStaff, removeStaff, resetStaffPassword, setStaffRole } from "./actions";
 
 export const metadata: Metadata = { title: "Staff" };
 
 export default function StaffPage() {
   return (
-    <section>
-      <h1 className="mb-8 font-display text-[40px] leading-none">Staff</h1>
-      <Suspense fallback={<p className="text-[14px] text-ink-700">Loading…</p>}>
+    <>
+      <PageHeader title="Staff" description="Owners can do everything. Editors can change wording and photos only and never see bookings." />
+      <Suspense fallback={LOADING}>
         <Staff />
       </Suspense>
-    </section>
+    </>
   );
 }
 
@@ -54,58 +55,69 @@ async function Staff() {
     .orderBy(asc(user.email));
 
   return (
-    <div className="grid gap-12">
-      <ul className="m-0 grid list-none gap-6 p-0">
+    <div className="grid items-start gap-4 xl:grid-cols-[1fr_360px]">
+      <ul className="m-0 grid list-none gap-4 p-0">
         {rows.map((row) => (
-          <li key={row.id} className="grid gap-3 border-b border-mist pb-6">
-            <p className="m-0 text-[15px]">
-              <strong>{row.name}</strong> · {row.email} · {row.role}
-              {row.id === me.id && " (you)"}
-            </p>
-            <ActionForm action={setStaffRole} submit="Change role">
-              <input type="hidden" name="userId" value={row.id} />
-              <label className="sr-only" htmlFor={`role-${row.id}`}>
-                Role for {row.email}
-              </label>
-              {roleSelect(`role-${row.id}`, row.role ?? "editor")}
-            </ActionForm>
-            <ActionForm action={resetStaffPassword} submit="Reset password">
-              <input type="hidden" name="userId" value={row.id} />
-              <label className="sr-only" htmlFor={`password-${row.id}`}>
-                New password for {row.email}
-              </label>
-              {passwordInput(`password-${row.id}`)}
-            </ActionForm>
-            {row.id !== me.id && (
-              <ActionForm action={removeStaff} submit={`Remove ${row.email}`}>
-                <input type="hidden" name="userId" value={row.id} />
-              </ActionForm>
-            )}
+          <li key={row.id}>
+            <Card>
+              <div className="adm-card-body grid gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 min-w-0">
+                    <strong>{row.name}</strong>
+                    {row.id === me.id && <span className="text-ink-700"> (you)</span>}
+                    <span className="block truncate text-[13px] text-ink-700">{row.email}</span>
+                  </p>
+                  <Badge tone={row.role ?? "editor"} />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ActionForm action={setStaffRole} submit="Change role" className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="userId" value={row.id} />
+                    <label className="sr-only" htmlFor={`role-${row.id}`}>
+                      Role for {row.email}
+                    </label>
+                    {roleSelect(`role-${row.id}`, row.role ?? "editor")}
+                  </ActionForm>
+                  <ActionForm action={resetStaffPassword} submit="Reset password" className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="userId" value={row.id} />
+                    <label className="sr-only" htmlFor={`password-${row.id}`}>
+                      New password for {row.email}
+                    </label>
+                    {passwordInput(`password-${row.id}`)}
+                  </ActionForm>
+                </div>
+                {row.id !== me.id && (
+                  <ActionForm action={removeStaff} submit={`Remove ${row.email}`} className="flex">
+                    <input type="hidden" name="userId" value={row.id} />
+                  </ActionForm>
+                )}
+              </div>
+            </Card>
           </li>
         ))}
       </ul>
 
-      <div>
-        <h2 className="mb-4 text-[20px]">Add staff</h2>
-        <ActionForm action={createStaff} submit="Add staff member" className="grid max-w-md gap-4">
-          <label className="field-label" htmlFor="new-name">
-            Name
-          </label>
-          <input id="new-name" name="name" required maxLength={100} className="field-input" />
-          <label className="field-label" htmlFor="new-email">
-            Email
-          </label>
-          <input id="new-email" name="email" type="email" required className="field-input" />
-          <label className="field-label" htmlFor="new-password">
-            Password
-          </label>
-          {passwordInput("new-password")}
-          <label className="field-label" htmlFor="new-role">
-            Role
-          </label>
-          {roleSelect("new-role", "editor")}
-        </ActionForm>
-      </div>
+      <Card title="Add staff member">
+        <div className="adm-card-body">
+          <ActionForm action={createStaff} submit="Add staff member" className="grid gap-3">
+            <label className="field-label" htmlFor="new-name">
+              Name
+            </label>
+            <input id="new-name" name="name" required maxLength={100} className="field-input" />
+            <label className="field-label" htmlFor="new-email">
+              Email
+            </label>
+            <input id="new-email" name="email" type="email" required className="field-input" />
+            <label className="field-label" htmlFor="new-password">
+              Password
+            </label>
+            {passwordInput("new-password")}
+            <label className="field-label" htmlFor="new-role">
+              Role
+            </label>
+            {roleSelect("new-role", "editor")}
+          </ActionForm>
+        </div>
+      </Card>
     </div>
   );
 }

@@ -5,9 +5,13 @@ export const metadata: Metadata = { title: "Staff sign in" };
 
 export default function LoginPage() {
   return (
-    <section className="mx-auto max-w-md">
-      <h1 className="mb-8 font-display text-[40px] leading-none">Staff sign in</h1>
-      <LoginForm />
+    <section className="mx-auto mt-[8vh] max-w-[420px]">
+      <p className="mb-6 text-center font-display text-[26px] leading-none">The Waterline</p>
+      <div className="adm-card p-8">
+        <h1 className="m-0 mb-1 text-[22px]">Sign in</h1>
+        <p className="m-0 mb-6 text-ink-700">Staff only. Use the account the owner created for you.</p>
+        <LoginForm />
+      </div>
     </section>
   );
 }

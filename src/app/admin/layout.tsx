@@ -1,49 +1,58 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { numerals } from "../fonts";
 import { getStaffUser } from "@/lib/auth/dal";
+import { AdminNav, type NavItem } from "./AdminNav";
+import { Badge } from "./components";
 import { SignOutButton } from "./SignOutButton";
+import "./admin.css";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false, follow: false } };
 
-/** Plain shell: the root layout's SiteChrome leaves out the marketing header, footer and smooth scroll on /admin. */
+/** App shell: the root layout's SiteChrome leaves out the marketing header, footer and smooth scroll on /admin. */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div className="min-h-dvh bg-paper text-ink-950">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-mist px-6 py-4">
-        <Link href="/admin" className="font-display text-[20px]">
-          The Waterline · Admin
-        </Link>
-        <Suspense fallback={null}>
-          <StaffNav />
-        </Suspense>
-      </header>
-      <div className="mx-auto max-w-5xl px-6 py-12">{children}</div>
+    <div className={`admin ${numerals.variable} min-h-dvh text-ink-950 lg:flex`}>
+      <Suspense fallback={null}>
+        <Sidebar />
+      </Suspense>
+      <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto max-w-[1180px]">{children}</div>
+      </main>
     </div>
   );
 }
 
-async function StaffNav() {
+async function Sidebar() {
   const user = await getStaffUser();
   if (!user) return null;
-  const links = [
-    { href: "/admin/experiences", label: "Experiences" },
+  const items: NavItem[] = [
+    { href: "/admin", label: "Dashboard", icon: "dashboard" },
+    { href: "/admin/experiences", label: "Experiences", icon: "experiences" },
     ...(user.role === "owner"
-      ? [
-          { href: "/admin/bookings", label: "Bookings" },
-          { href: "/admin/staff", label: "Staff" },
-        ]
+      ? ([
+          { href: "/admin/bookings", label: "Bookings", icon: "bookings" },
+          { href: "/admin/staff", label: "Staff", icon: "staff" },
+        ] satisfies NavItem[])
       : []),
   ];
   return (
-    <nav aria-label="Admin" className="flex flex-wrap items-center gap-6 text-[14px]">
-      {links.map((link) => (
-        <Link key={link.href} href={link.href} className="hover:text-copper">
-          {link.label}
+    <aside className="flex flex-col gap-3 bg-ink-950 px-4 py-3 text-white lg:sticky lg:top-0 lg:h-dvh lg:w-[248px] lg:flex-none lg:gap-8 lg:px-4 lg:py-6">
+      <div className="flex items-center justify-between gap-4 lg:px-3">
+        <Link href="/admin" className="font-display text-[20px] leading-none">
+          The Waterline
         </Link>
-      ))}
-      <span className="text-ink-700">{user.name}</span>
-      <SignOutButton />
-    </nav>
+              </div>
+      <AdminNav items={items} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-700 pt-3 lg:mt-auto lg:grid lg:px-3 lg:pt-4">
+        <div className="min-w-0 max-lg:hidden">
+          <p className="m-0 truncate font-bold">{user.name}</p>
+          <p className="m-0 mb-2 truncate text-[12px] text-mist">{user.email}</p>
+          <Badge tone={user.role} />
+        </div>
+        <SignOutButton />
+      </div>
+    </aside>
   );
 }

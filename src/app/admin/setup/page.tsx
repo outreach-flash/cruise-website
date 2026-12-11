@@ -25,10 +25,13 @@ async function Setup() {
   const [existing] = await (await getDb()).select({ id: user.id }).from(user).limit(1);
   if (existing) notFound();
   return (
-    <section className="mx-auto max-w-md">
-      <h1 className="mb-2 font-display text-[40px] leading-none">Owner setup</h1>
-      <p className="mb-8 text-[14px] text-ink-700">Create the first owner account. This page closes once it exists.</p>
-      <SetupForm />
+    <section className="mx-auto mt-[8vh] max-w-[420px]">
+      <p className="mb-6 text-center font-display text-[26px] leading-none">The Waterline</p>
+      <div className="adm-card p-8">
+        <h1 className="m-0 mb-1 text-[22px]">Owner setup</h1>
+        <p className="m-0 mb-6 text-ink-700">Create the first owner account. This page closes once it exists.</p>
+        <SetupForm />
+      </div>
     </section>
   );
 }
