@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { quattrocento, unna } from "./fonts";
 import "./globals.css";
 
@@ -27,11 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <SmoothScroll>
-          <SiteHeader />
-          <main id="main">{children}</main>
-          <SiteFooter />
-        </SmoothScroll>
+        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

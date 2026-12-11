@@ -15,6 +15,13 @@
       "when": 1797002827446,
       "tag": "0001_kind_imperial_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797003468386,
+      "tag": "0002_flat_tinkerer",
+      "breakpoints": true
     }
   ]
 }
