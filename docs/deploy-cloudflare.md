@@ -1,13 +1,13 @@
 # Deploying to Cloudflare Workers
 
-Nothing here has been run for real. Ask the owner before any real deploy. Names come from `wrangler.jsonc` (worker `waterline`, database `waterline-db`, R2 bucket `waterline-opennext-cache`).
+Nothing here has been run for real. Ask the owner before any real deploy. Names come from `wrangler.jsonc` (worker `waterline`, database `cruise-website`, KV namespace `waterline-opennext-cache`).
 
 ## 1. One-time setup
 
 1. `npx wrangler login` (your own Cloudflare account).
-2. Create the database: `npx wrangler d1 create waterline-db`. Copy the `database_id` it prints.
-3. Replace the placeholder `database_id` (`00000000-0000-0000-0000-000000000000`) in `wrangler.jsonc`. It appears twice: the `DB` binding and the `NEXT_TAG_CACHE_D1` binding. Both must use the same real id.
-4. Create the cache bucket: `npx wrangler r2 bucket create waterline-opennext-cache`.
+2. Done 2026-12-12: D1 database `cruise-website` (id `8be422e8-0ccb-4eb0-a3e2-2fefd4088a8b`) is in `wrangler.jsonc` for both `DB` and `NEXT_TAG_CACHE_D1`.
+3. Done 2026-12-12: the page cache uses a KV namespace (`NEXT_INC_CACHE_KV`, id `f3c5e180365b4a1e80ed5c8e43098e58`) instead of R2, because R2 needs a payment method. KV free tier: 1,000 writes/day. To move to R2 later, create a bucket, add an `r2_buckets` binding `NEXT_INC_CACHE_R2_BUCKET` and switch `open-next.config.ts` to `r2IncrementalCache`.
+4. Done 2026-12-12: remote migrations 0000-0002 applied and the 4 experiences seeded.
 5. Run `npm run cf-typegen` again whenever bindings change.
 
 The tag cache shares this database. OpenNext creates its own `revalidations` table on its own, outside the drizzle migrations. Do not drop it and do not expect it in `drizzle/`.
