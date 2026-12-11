@@ -38,6 +38,8 @@ export const experiences = sqliteTable("experiences", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const BOOKING_STATUSES = ["new", "contacted", "confirmed", "cancelled"] as const;
+
 export const bookings = sqliteTable("bookings", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   reference: text("reference").notNull().unique(),
@@ -53,7 +55,7 @@ export const bookings = sqliteTable("bookings", {
   contactValue: text("contact_value").notNull(),
   notes: text("notes"),
   priceSummary: json<PriceSummary>("price_summary").notNull(),
-  status: text("status").$type<"new" | "contacted" | "confirmed" | "cancelled">().notNull().default("new"),
+  status: text("status").$type<(typeof BOOKING_STATUSES)[number]>().notNull().default("new"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
