@@ -6,7 +6,7 @@ export type Action = "read" | "update" | "manage";
 export type Subject = "Experience" | "Booking" | "User" | "all";
 export type AppAbility = MongoAbility<[Action, Subject]>;
 
-// Choice label/description editing goes through `options`; Task 6 handles it.
+// `options` (choice labels and prices together) is owner-only: editors cannot edit choices this round.
 export const EDITOR_EXPERIENCE_FIELDS: readonly string[] = [
   "title", "tripType", "shortName", "meta", "description", "chapter", "location", "duration",
   "highlight", "overview", "highlights", "schedule", "inclusions", "exclusions", "meetingPoint",
