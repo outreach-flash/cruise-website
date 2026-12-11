@@ -1,5 +1,6 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { BookingMode, Experience, ExperienceOptions } from "@/content/types";
+import type { PriceSummary } from "@/lib/booking/pricing";
 
 const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
 
@@ -34,5 +35,25 @@ export const experiences = sqliteTable("experiences", {
   sortOrder: integer("sort_order").notNull().default(0),
   bookingOpensOn: text("booking_opens_on"),
   bookingClosesOn: text("booking_closes_on"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const bookings = sqliteTable("bookings", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  reference: text("reference").notNull().unique(),
+  experienceSlug: text("experience_slug").notNull(),
+  date: text("date").notNull(),
+  time: text("time").notNull(),
+  durationId: text("duration_id"),
+  packageId: text("package_id"),
+  extras: json<string[]>("extras").notNull(),
+  guests: integer("guests").notNull(),
+  contactName: text("contact_name").notNull(),
+  contactMethod: text("contact_method").notNull(),
+  contactValue: text("contact_value").notNull(),
+  notes: text("notes"),
+  priceSummary: json<PriceSummary>("price_summary").notNull(),
+  status: text("status").$type<"new" | "contacted" | "confirmed" | "cancelled">().notNull().default("new"),
+  createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

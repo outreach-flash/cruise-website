@@ -8,7 +8,7 @@ import { useScrollTo } from "@/components/motion/SmoothScroll";
 type ScrollLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
 
 /**
- * Link that smooth-scrolls to an in-page hash (e.g. "/#plan" while on "/"),
+ * Link that smooth-scrolls to an in-page hash (e.g. "/#section" while on "/"),
  * and otherwise behaves like a normal Next.js <Link>.
  */
 export function ScrollLink({ href, onClick, ...props }: ScrollLinkProps) {

@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useEffect, useReducer, useRef, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, useTransition, type FormEvent } from "react";
+import { submitBooking } from "@/app/experiences/[slug]/actions";
 import { Field } from "@/components/forms/Field";
 import type { ExperienceRecord } from "@/content/types";
 import { bookableRange, dateAvailability } from "@/lib/booking/availability";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
 import { priceBooking, type BookingSelection } from "@/lib/booking/pricing";
-import { createReference } from "@/lib/booking/reference";
 import { contactMethods, fieldErrors, guestContactSchema, type ContactMethod } from "@/lib/booking/schema";
 
 const STEPS = ["Details", "Your details", "Review"] as const;
@@ -123,6 +123,7 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
   const formRef = useRef<HTMLFormElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
@@ -173,7 +174,21 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
       focusFirstError(detailErrors);
       return;
     }
-    dispatch({ type: "submitted", reference: createReference() });
+    const website = new FormData(event.currentTarget as HTMLFormElement).get("website");
+    startTransition(async () => {
+      const result = await submitBooking(experience.slug, {
+        ...state.selection,
+        contact: { ...state.contact, notes: state.contact.notes || undefined },
+        ...(typeof website === "string" && website ? { website } : {}),
+      });
+      if (result.ok) return dispatch({ type: "submitted", reference: result.reference });
+      const { errors } = result;
+      const key = Object.keys(errors).find((k) => k !== "form");
+      if (key) dispatch({ type: "step", step: ["name", "value", "notes", "method"].includes(key) ? 1 : 0 });
+      dispatch({ type: "errors", errors });
+      if (key) focusFirstError(errors);
+      else requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus());
+    });
   };
 
   const summary = priceBooking(experience, state.selection);
@@ -234,6 +249,14 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
               {state.step === 2 && <StepReview experience={experience} state={state} />}
             </div>
 
+            {state.step === 2 && (
+              <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+            )}
+            {state.errors.form && (
+              <p role="alert" tabIndex={-1} className="m-0 border-t border-mist pt-3 text-[13px] text-error">
+                {state.errors.form}
+              </p>
+            )}
             <div className="flex items-center gap-3 border-t border-mist pt-3">
               {state.step > 0 && (
                 <button type="button" className="ghost-button" onClick={() => dispatch({ type: "step", step: state.step - 1 })}>
@@ -244,7 +267,7 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
                 <span className="micro block text-ink-700">{isQuote ? "Price" : "Total"}</span>
                 {totalText}
               </p>
-              <button type="submit" className="primary-button flex-none">
+              <button type="submit" className="primary-button flex-none" disabled={pending} aria-busy={pending}>
                 {state.step < 2 ? "Continue" : isQuote ? "Send quote request" : "Send booking request"} <span aria-hidden="true">→</span>
               </button>
             </div>

@@ -3,7 +3,7 @@ const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
 /**
  * Human-friendly reference, e.g. WL-7K3QX9.
- * Phase 1: generated server-side and stored with a uniqueness constraint.
+ * Generated server-side by submitBooking and stored under a UNIQUE constraint (collisions retried).
  */
 export function createReference(prefix = "WL", length = 6): string {
   const bytes = new Uint8Array(length);

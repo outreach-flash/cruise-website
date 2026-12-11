@@ -1,22 +1,6 @@
 import { z } from "zod";
 
 const name = z.string().trim().min(2, "Please enter your name.");
-const email = z.string().trim().email("Please enter a valid email address.");
-
-/** Home "Plan your experience" request (ported from app/src/main.js). */
-export function planSchema(minDate: string) {
-  return z.object({
-    experience: z.string().min(1, "Please choose an experience."),
-    date: z
-      .string()
-      .min(1, "Please choose a date.")
-      .refine((v) => v >= minDate, "Please choose today or a future date."),
-    guests: z.coerce.number().int().min(1),
-    name,
-    email,
-    notes: z.string().max(1000).optional(),
-  });
-}
 
 export const contactMethods = ["email", "phone", "whatsapp"] as const;
 export type ContactMethod = (typeof contactMethods)[number];
@@ -36,6 +20,20 @@ export const guestContactSchema = z
       ctx.addIssue({ code: "custom", path: ["value"], message: "Please enter a valid phone number, including country code." });
     }
   });
+
+/** Wire shape of a booking request. Unknown keys (e.g. a client `total`) are stripped by zod. */
+export const bookingRequestSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a date."),
+  time: z.string().min(1, "Please choose a time."),
+  durationId: z.string().default(""),
+  packageId: z.string().default(""),
+  extras: z.array(z.string()).max(20).default([]),
+  guests: z.number().int().min(1),
+  contact: guestContactSchema,
+  /** Honeypot: real visitors never fill this. */
+  website: z.string().optional(),
+});
+export type BookingRequest = Omit<z.infer<typeof bookingRequestSchema>, "website">;
 
 export const enquirySchema = z.object({
   name,

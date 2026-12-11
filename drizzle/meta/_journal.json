@@ -8,6 +8,13 @@
       "when": 1797002006481,
       "tag": "0000_quiet_boomerang",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797002827446,
+      "tag": "0001_kind_imperial_guard",
+      "breakpoints": true
     }
   ]
 }
