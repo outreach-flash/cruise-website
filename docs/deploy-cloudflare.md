@@ -21,13 +21,19 @@ npx wrangler secret put SETUP_TOKEN          # any long random string, temporary
 
 Set `BETTER_AUTH_URL` to the real public URL (for example `https://waterline.example.com`) as a Worker variable (`vars` in `wrangler.jsonc`, or the dashboard) or with `wrangler secret put BETTER_AUTH_URL`. It must match the address people open exactly.
 
-## 3. Database: migrate and seed BEFORE the build
+## 3. Database: migrate and seed
 
-`generateStaticParams` reads the database at build time, so the remote DB must be ready first.
+The build reads the LOCAL D1 database (`.wrangler/state`, through `getPlatformProxy`; there is no `remote: true` binding), and the experience pages are prerendered from it. So before building, make sure local data is clean and current:
+
+```
+npm run db:migrate:local
+npx wrangler d1 execute DB --local --file scripts/seed-experiences.sql
+```
+
+If you have tested locally and edited experiences, wipe `.wrangler/state` first (or the edits get baked into the built pages). The remote database is what the live site uses at runtime, so migrate and seed it too:
 
 ```
 npx wrangler d1 migrations apply DB --remote
-npx tsx scripts/seed-experiences.ts
 npx wrangler d1 execute DB --remote --file scripts/seed-experiences.sql
 ```
 
@@ -37,9 +43,10 @@ WARNING: the seed is for first setup only. It uses `INSERT OR REPLACE`, so it re
 
 ```
 npx opennextjs-cloudflare build
-npx wrangler deploy --dry-run     # check only, uploads nothing
-npx wrangler deploy               # real deploy: ask the owner first
+npx opennextjs-cloudflare deploy   # real deploy: ask the owner first
 ```
+
+`opennextjs-cloudflare deploy` populates the cache and then deploys; do not use plain `wrangler deploy`.
 
 An untracked `bun.lock` makes OpenNext use bun. Delete it or keep it in sync with `package.json`.
 

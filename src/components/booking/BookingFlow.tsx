@@ -10,7 +10,7 @@ import { bookableRange, dateAvailability } from "@/lib/booking/availability";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
 import { priceBooking, type BookingSelection } from "@/lib/booking/pricing";
-import { contactMethods, fieldErrors, guestContactSchema, type ContactMethod } from "@/lib/booking/schema";
+import { contactMethods, fieldErrors, foldUnrenderedErrors, guestContactSchema, type ContactMethod } from "@/lib/booking/schema";
 
 const STEPS = ["Details", "Your details", "Review"] as const;
 
@@ -117,6 +117,8 @@ function validateDetails(experience: ExperienceRecord, selection: BookingSelecti
   return errors;
 }
 
+const RENDERED_ERROR_KEYS = ["date", "time", "durationId", "packageId", "name", "value"];
+
 export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
   const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
@@ -182,7 +184,7 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
         ...(typeof website === "string" && website ? { website } : {}),
       });
       if (result.ok) return dispatch({ type: "submitted", reference: result.reference });
-      const { errors } = result;
+      const errors = foldUnrenderedErrors(result.errors, RENDERED_ERROR_KEYS);
       const key = Object.keys(errors).find((k) => k !== "form");
       if (key) dispatch({ type: "step", step: ["name", "value", "notes", "method"].includes(key) ? 1 : 0 });
       dispatch({ type: "errors", errors });

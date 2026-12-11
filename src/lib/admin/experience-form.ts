@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { images } from "../../content/images";
 import type { Choice, ExperienceOptions, ExperienceRecord, ImageAsset } from "../../content/types";
+import { MAX_EXTRAS } from "../booking/schema";
 
 const TEXT_FIELDS = [
   "title", "tripType", "shortName", "time", "meta", "description", "location", "duration", "highlight", "overview",
@@ -102,7 +103,7 @@ export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
   if (form.has("options.timeLabel")) out.options = parseOptions(form);
   if (form.has("enabled")) out.enabled = str(form, "enabled") === "true";
   for (const key of ["bookingOpensOn", "bookingClosesOn"]) if (form.has(key)) out[key] = str(form, key) || null;
-  if (form.has("blockedDates")) out.blockedDates = lines(str(form, "blockedDates"));
+  if (form.has("blockedDates")) out.blockedDates = [...new Set(lines(str(form, "blockedDates")))];
   return out as Partial<ExperienceRecord>;
 }
 
@@ -130,7 +131,7 @@ const choicesSchema = z
       unit: z.enum(["per_guest", "per_booking"]).optional(),
     }),
   )
-  .max(30)
+  .max(MAX_EXTRAS)
   .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "Each choice needs a unique id.");
 
 const experienceSchema = z
@@ -170,6 +171,10 @@ const experienceSchema = z
     bookingOpensOn: isoDate.nullable(),
     bookingClosesOn: isoDate.nullable(),
     blockedDates: z.array(isoDate).max(366),
+  })
+  .refine((r) => (r.bookingMode === "quote") === (r.price.unit === "quote"), {
+    path: ["bookingMode"],
+    message: "Booking mode must be quote exactly when the price unit is quote.",
   })
   .refine((r) => !r.bookingOpensOn || !r.bookingClosesOn || r.bookingClosesOn >= r.bookingOpensOn, {
     path: ["bookingClosesOn"],

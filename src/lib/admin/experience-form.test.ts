@@ -116,7 +116,7 @@ describe("validateExperience", () => {
   });
 
   it("treats an empty price as null only when the unit is quote", () => {
-    expect(validateExperience(merged(priceFields("", "quote")))).toMatchObject({
+    expect(validateExperience({ ...merged(priceFields("", "quote")), bookingMode: "quote" })).toMatchObject({
       ok: true,
       data: { price: { from: null, unit: "quote", currency: "USD" } },
     });
@@ -161,5 +161,17 @@ describe("validateExperience", () => {
   it("rejects a booking window that closes before it opens", () => {
     const result = validateExperience({ ...record, bookingOpensOn: "2027-03-01", bookingClosesOn: "2027-02-01" });
     expect(result).toMatchObject({ ok: false, errors: { bookingClosesOn: expect.any(String) } });
+  });
+});
+
+describe("booking mode vs price unit", () => {
+  it("requires quote mode exactly when the price unit is quote", () => {
+    const quoteUnitInstant = validateExperience({ ...record, price: { from: null, unit: "quote", currency: "USD" }, bookingMode: "instant" });
+    expect(quoteUnitInstant).toMatchObject({ ok: false, errors: { bookingMode: expect.stringContaining("quote") } });
+    expect(validateExperience({ ...record, bookingMode: "quote" })).toMatchObject({ ok: false, errors: { bookingMode: expect.any(String) } });
+    expect(validateExperience({ ...record, price: { from: null, unit: "quote", currency: "USD" }, bookingMode: "quote" })).toMatchObject({ ok: true });
+  });
+  it("drops duplicate blocked dates, keeping order", () => {
+    expect(parseExperienceForm(form([["blockedDates", "2027-01-06\n2027-01-05\n2027-01-06"]])).blockedDates).toEqual(["2027-01-06", "2027-01-05"]);
   });
 });

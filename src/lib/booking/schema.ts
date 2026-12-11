@@ -2,6 +2,9 @@ import { z } from "zod";
 
 const name = z.string().trim().min(2, "Please enter your name.");
 
+/** Shared cap: the admin form allows this many extras, and a booking may select all of them. */
+export const MAX_EXTRAS = 30;
+
 export const contactMethods = ["email", "phone", "whatsapp"] as const;
 export type ContactMethod = (typeof contactMethods)[number];
 
@@ -27,7 +30,7 @@ export const bookingRequestSchema = z.object({
   time: z.string().min(1, "Please choose a time."),
   durationId: z.string().default(""),
   packageId: z.string().default(""),
-  extras: z.array(z.string()).max(20).default([]),
+  extras: z.array(z.string()).max(MAX_EXTRAS).default([]),
   guests: z.number().int().min(1),
   contact: guestContactSchema,
   /** Honeypot: real visitors never fill this. */
@@ -53,5 +56,17 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
     const key = String(issue.path[0] ?? "form");
     if (!out[key]) out[key] = issue.message;
   }
+  return out;
+}
+
+/** Moves server error keys the form has no field for into `form`, so the alert shows (and takes focus). */
+export function foldUnrenderedErrors(errors: Record<string, string>, renderedKeys: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const extra: string[] = [];
+  for (const [k, v] of Object.entries(errors)) {
+    if (k === "form" || renderedKeys.includes(k)) out[k] = v;
+    else extra.push(v);
+  }
+  if (extra.length) out.form = [out.form, ...extra].filter(Boolean).join(" ");
   return out;
 }

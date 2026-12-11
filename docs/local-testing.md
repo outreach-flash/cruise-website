@@ -31,11 +31,10 @@ If the dev server is already running, restart it after changing `.dev.vars`.
 
 ```
 npm run db:migrate:local
-npx tsx scripts/seed-experiences.ts
 npx wrangler d1 execute DB --local --file scripts/seed-experiences.sql
 ```
 
-This creates the tables and loads the 4 experiences. Warning: seeding again resets every experience's enabled flag, booking window and blocked dates (and edited text and prices) back to defaults.
+This creates the tables and loads the 4 experiences from the committed `scripts/seed-experiences.sql`. (Optional: after you change `src/content/experiences.ts`, regenerate it with `npx tsx scripts/seed-experiences.ts`; a diff in the SQL is then expected.) Warning: seeding again resets every experience's enabled flag, booking window and blocked dates (and edited text and prices) back to defaults.
 
 ## 4. Run the site
 
@@ -62,7 +61,7 @@ Setup only works while there are no users.
 3. Booking window and blocked dates: set an opening and closing date and a few blocked dates, save, then open the experience's date picker. Dates outside the window and blocked dates should not be selectable.
 4. Make a booking on a public experience page. Then open /admin/bookings, find it by its reference (like `WL-XXXXXX`), open it and change its status.
 5. Editor: in /admin/staff create an editor with a password. Open a private window, go to /admin/login and sign in as the editor. They should be able to edit wording and photos only. No price, enabled, booking window or blocked dates, and no Bookings or Staff in the menu (opening those URLs should be refused).
-6. Last-owner protection: as the only owner, try to demote or remove yourself in /admin/staff. It must refuse with "There must always be at least one owner." Add a second owner and it will then allow it.
+6. Last-owner protection: as the only owner, demote yourself in /admin/staff (set your role to editor). It refuses with "There must always be at least one owner." Add a second owner; now demoting yourself works. You can never remove your own account: there is no Remove button on your own row, and the server refuses with "You cannot remove yourself." To test removal, remove the other owner from your account instead.
 
 ## 7. Useful commands
 
@@ -78,7 +77,7 @@ Reset local data (optional, be careful): the local database is files under `.wra
 
 ## 8. Known quirks
 
-- Sign-in is rate limited (about 3 tries per 10 seconds). Too many quick tries returns 429; wait and retry.
+- Sign-in is rate limited (about 3 tries per 10 seconds) only under `npm run preview` (Better Auth enables the limit when `NODE_ENV=production`), not under `next dev`. Too many quick tries returns 429; wait and retry.
 - Unknown or disabled pages return HTTP 200 showing the not-found page, not a 404 status.
 - After an admin save, the home page sections refresh on the next request, not instantly in an open tab. Reload.
 - After changing bindings in `wrangler.jsonc`, run `npm run cf-typegen`.
