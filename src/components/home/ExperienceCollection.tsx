@@ -2,9 +2,10 @@ import { CardRail } from "@/components/experience/CardRail";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Section } from "@/components/layout/Section";
 import { Reveal } from "@/components/motion/Reveal";
-import { categories } from "@/content/categories";
+import { experiences } from "@/content/experiences";
+import { formatFromPrice } from "@/lib/booking/format";
 
-/** Home "four doors": one card per category, leading to the category page (PRD §2). */
+/** Home "four doors": one card per experience, leading straight to its booking page. */
 export function ExperienceCollection() {
   return (
     <Section
@@ -33,19 +34,20 @@ export function ExperienceCollection() {
         </div>
       </div>
 
-      <CardRail label="Experience categories" className="md:grid-cols-2 md:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
-        {categories.map((category) => (
+      <CardRail label="Experiences" className="md:grid-cols-2 md:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
+        {experiences.map((experience) => (
           <ExperienceCard
-            key={category.slug}
-            href={`/experiences/${category.slug}`}
-            image={category.image}
-            index={category.index}
-            time={category.time}
-            meta={category.meta}
-            title={category.name}
-            description={category.description}
-            price={{ label: category.priceLabel, value: category.priceValue, suffix: category.priceSuffix }}
-            cta="Explore"
+            key={experience.slug}
+            href={`/experiences/${experience.slug}`}
+            image={experience.image}
+            index={experience.index}
+            time={experience.time}
+            meta={experience.meta}
+            title={experience.title}
+            subtitle={experience.tripType}
+            description={experience.description}
+            price={formatFromPrice(experience)}
+            cta={experience.bookingMode === "quote" ? "Request a quote" : "Book now"}
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 85vw"
           />
         ))}

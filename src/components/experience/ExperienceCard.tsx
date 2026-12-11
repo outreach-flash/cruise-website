@@ -7,6 +7,8 @@ export interface ExperienceCardProps {
   href: string;
   image: ImageAsset;
   title: string;
+  /** Shown under the title, e.g. the trip type */
+  subtitle?: string;
   meta: string;
   description: string;
   price: { label: string; value: string; suffix?: string };
@@ -23,6 +25,7 @@ export interface ExperienceCardProps {
  */
 export function ExperienceCard({
   href,
+  subtitle,
   image,
   title,
   meta,
@@ -65,6 +68,7 @@ export function ExperienceCard({
       <h3 className="mb-[clamp(6px,1.4dvh,14px)] font-display text-[clamp(32px,min(3.4vw,5.4dvh),54px)] font-normal leading-none tracking-[-0.025em]">
         {title}
       </h3>
+      {subtitle && <p className="micro mb-[clamp(6px,1.3dvh,12px)] tracking-[0.14em] text-ink-700">{subtitle}</p>}
       <p className="mb-[clamp(10px,2.4dvh,24px)] line-clamp-3 max-w-[48ch] text-[13px] leading-relaxed text-ink-700 short:line-clamp-2 max-md:text-[14px]">
         {description}
       </p>

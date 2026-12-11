@@ -173,8 +173,12 @@ export function BookingFlow() {
     contentRef.current?.scrollTo({ top: 0 });
   }, [state.step]);
 
+  // After submit focus the confirmation; after "Edit request" unmounts it, return focus to the form.
+  const submitted = useRef(false);
   useEffect(() => {
     if (state.reference) confirmRef.current?.focus();
+    else if (submitted.current) formRef.current?.querySelector<HTMLElement>("input, button")?.focus();
+    submitted.current = Boolean(state.reference);
   }, [state.reference]);
 
   const focusFirstError = (errors: Record<string, string>) => {
@@ -220,6 +224,7 @@ export function BookingFlow() {
     if (Object.keys(detailErrors).length) {
       dispatch({ type: "step", step: 1 });
       dispatch({ type: "errors", errors: detailErrors });
+      focusFirstError(detailErrors);
       return;
     }
     dispatch({ type: "submitted", reference: createReference() });
@@ -473,7 +478,7 @@ function StepDetails({ experience, state, dispatch, minDate }: StepProps & { exp
       {options.package && (
         <fieldset className="m-0 border-0 p-0">
           <legend className="field-label mb-2">{options.package.label}</legend>
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid gap-2">
             {options.package.choices.map((choice) => (
               <label
                 key={choice.id}
@@ -599,7 +604,7 @@ function StepReview({ experience, state }: { experience: Experience; state: Stat
             : "In the live product you pay securely on the next step and your booking is confirmed instantly."
         }
       />
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid gap-6">
         <dl className="m-0 text-[13px]">
           {reviewRows(experience, state).map(([term, detail]) => (
             <div key={term} className="flex justify-between gap-5 border-b border-mist py-2">

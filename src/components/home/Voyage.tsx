@@ -5,10 +5,10 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import { gsap, useGSAP } from "@/components/motion/gsap";
+import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
-import { categories } from "@/content/categories";
-import type { Category } from "@/content/types";
-import { usePlan } from "./PlanProvider";
+import { experiences } from "@/content/experiences";
+import type { Experience } from "@/content/types";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
 const VIGNETTE =
@@ -24,7 +24,6 @@ export function Voyage() {
   const stage = useRef<HTMLDivElement>(null);
   const trigger = useRef<ScrollTriggerType | null>(null);
   const [active, setActive] = useState(0);
-  const { planFor } = usePlan();
   const scrollTo = useScrollTo();
 
   useGSAP(
@@ -80,15 +79,15 @@ export function Voyage() {
       {/* Animated, pinned stage */}
       <div ref={stage} className="relative h-dvh overflow-hidden motion-reduce:hidden">
         <div className="absolute inset-0" aria-hidden="true">
-          {categories.map((category, index) => (
-            <div key={category.slug} data-chapter-media className={clsx("absolute inset-0", index > 0 && "opacity-0")}>
+          {experiences.map((experience, index) => (
+            <div key={experience.slug} data-chapter-media className={clsx("absolute inset-0", index > 0 && "opacity-0")}>
               <Image
-                src={category.image.src}
+                src={experience.image.src}
                 alt=""
                 fill
                 sizes="100vw"
                 className="object-cover max-md:object-[60%_center]"
-                style={{ objectPosition: category.image.position }}
+                style={{ objectPosition: experience.image.position }}
               />
             </div>
           ))}
@@ -101,14 +100,14 @@ export function Voyage() {
         </div>
 
         <div className="absolute left-[var(--pad)] top-1/2 z-[2] grid w-[min(590px,55vw)] -translate-y-[42%] max-md:inset-x-[var(--pad)] max-md:bottom-[90px] max-md:top-auto max-md:w-auto max-md:translate-y-0">
-          {categories.map((category, index) => (
+          {experiences.map((experience, index) => (
             <article
-              key={category.slug}
+              key={experience.slug}
               data-chapter
               inert={active !== index}
               className={clsx("col-start-1 row-start-1", index > 0 && "invisible opacity-0")}
             >
-              <ChapterCopy category={category} onPlan={() => planFor(category.featured)} />
+              <ChapterCopy experience={experience} />
             </article>
           ))}
         </div>
@@ -118,18 +117,18 @@ export function Voyage() {
           role="group"
           aria-label="Voyage chapters"
         >
-          {categories.map((category, index) => (
+          {experiences.map((experience, index) => (
             <button
-              key={category.slug}
+              key={experience.slug}
               type="button"
               aria-pressed={active === index}
-              aria-label={`Go to ${category.name.toLowerCase()} chapter`}
+              aria-label={`Go to ${experience.tripType.toLowerCase()} chapter`}
               onClick={() => jumpTo(index)}
               className="group grid min-h-[66px] w-[140px] grid-cols-[22px_36px_1fr] items-center gap-2 py-2 text-left text-[9px] text-white/55 transition-colors hover:text-white aria-pressed:text-white"
             >
-              <span className="text-[8px]">{category.index}</span>
+              <span className="text-[8px]">{experience.index}</span>
               <i className="h-px origin-left scale-x-[.45] bg-current transition-transform duration-300 group-aria-pressed:scale-x-100" />
-              <b className="font-normal">{category.shortName}</b>
+              <b className="font-normal">{experience.shortName}</b>
             </button>
           ))}
         </div>
@@ -146,19 +145,19 @@ export function Voyage() {
 
       {/* Reduced motion: four static viewport panels */}
       <div className="hidden motion-reduce:block">
-        {categories.map((category) => (
-          <div key={category.slug} className="screen-section isolate flex flex-col justify-end section-pad pb-[12dvh]">
+        {experiences.map((experience) => (
+          <div key={experience.slug} className="screen-section isolate flex flex-col justify-end section-pad pb-[12dvh]">
             <Image
-              src={category.image.src}
+              src={experience.image.src}
               alt=""
               fill
               sizes="100vw"
               className="-z-20 object-cover"
-              style={{ objectPosition: category.image.position }}
+              style={{ objectPosition: experience.image.position }}
             />
             <div className={clsx("absolute inset-0 -z-10", VIGNETTE)} aria-hidden="true" />
             <div className="max-w-[590px]">
-              <ChapterCopy category={category} onPlan={() => planFor(category.featured)} />
+              <ChapterCopy experience={experience} />
             </div>
           </div>
         ))}
@@ -167,23 +166,23 @@ export function Voyage() {
   );
 }
 
-function ChapterCopy({ category, onPlan }: { category: Category; onPlan: () => void }) {
+function ChapterCopy({ experience }: { experience: Experience }) {
   return (
     <>
       <p className="mb-[clamp(12px,2.8dvh,26px)] text-[13px] tracking-[0.1em] max-md:text-[11px]">
-        {category.time} <span className="text-[9px] uppercase tracking-[0.17em]">· {category.name}</span>
+        {experience.time} <span className="text-[9px] uppercase tracking-[0.17em]">· {experience.title} · {experience.tripType}</span>
       </p>
       <h2 className="display-heading mb-[clamp(14px,3.2dvh,30px)] text-[clamp(56px,min(7.2vw,12.5dvh),116px)] max-md:text-[clamp(46px,min(15vw,8dvh),62px)]">
-        {category.chapter.headline[0]}
+        {experience.chapter.headline[0]}
         <br />
-        <em>{category.chapter.headline[1]}</em>
+        <em>{experience.chapter.headline[1]}</em>
       </h2>
       <p className="mb-[clamp(10px,2.6dvh,24px)] max-w-[400px] text-[16px] leading-[1.65] max-md:max-w-[340px] max-md:text-[14px]">
-        {category.chapter.copy}
+        {experience.chapter.copy}
       </p>
-      <button type="button" className="text-link text-white hover:text-brass max-md:text-[11px]" onClick={onPlan}>
-        {category.chapter.cta} <span aria-hidden="true">→</span>
-      </button>
+      <Link href={`/experiences/${experience.slug}`} className="text-link text-white hover:text-brass max-md:text-[11px]">
+        {experience.chapter.cta} <span aria-hidden="true">→</span>
+      </Link>
     </>
   );
 }
