@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { CardRail } from "@/components/experience/CardRail";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Section } from "@/components/layout/Section";
@@ -7,6 +8,9 @@ import { formatFromPrice } from "@/lib/booking/format";
 
 /** Home "four doors": one card per experience, leading straight to its booking page. */
 export async function ExperienceCollection() {
+  // Render per request from the "use cache" entry. A fully static page must be re-prerendered after
+  // updateTag("experiences"), and that runtime re-prerender hangs on Workers (500 on "/").
+  await connection();
   const experiences = await getExperiences();
   return (
     <Section

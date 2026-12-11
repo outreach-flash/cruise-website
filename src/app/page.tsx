@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ExperienceCollection } from "@/components/home/ExperienceCollection";
 import { Hero } from "@/components/home/Hero";
@@ -19,5 +20,6 @@ export default function HomePage() {
 }
 
 async function Chapters() {
+  await connection(); // see ExperienceCollection
   return <Voyage experiences={await getExperiences()} />;
 }

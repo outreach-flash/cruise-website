@@ -10,6 +10,9 @@ import { ExperienceForm } from "./ExperienceForm";
 
 export const metadata: Metadata = { title: "Edit experience" };
 
+// Admin edit screens may block on the session and the slug (no static shell per experience).
+export const instant = false;
+
 export default function EditExperiencePage({ params }: PageProps<"/admin/experiences/[slug]">) {
   return (
     <section>

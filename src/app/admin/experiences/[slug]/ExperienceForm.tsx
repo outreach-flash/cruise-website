@@ -66,7 +66,9 @@ export function ExperienceForm({ record, editable, action }: Props) {
   const { options } = record;
   return (
     <form
-      // Submit without React's automatic form reset, so a rejected save keeps what was typed.
+      // `action` keeps the form working without JS; with JS, onSubmit runs it without React's automatic form reset,
+      // so a rejected save keeps what was typed.
+      action={run}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
