@@ -1,0 +1,216 @@
+pageType: content
+background:
+  type: solid
+  color: "$white"
+elements:
+  - elementId: rule-top
+    elementType: shape
+    bounds: [0, 0, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: rule-bottom
+    elementType: shape
+    bounds: [0, 538, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: kicker
+    elementType: text
+    bounds: [40, 14, 700, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: THE EXPERIENCE DETAIL PAGE · PRD §3
+  - elementId: title
+    elementType: text
+    bounds: [40, 30, 880, 34]
+    content:
+      style: "$title"
+      align: [left, middle]
+      wrap: false
+      text: Everything needed to decide — with Book Now always within reach
+  - elementId: title-rule
+    elementType: shape
+    bounds: [40, 74, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: gallery-label
+    elementType: text
+    bounds: [40, 92, 300, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: THE GALLERY
+  - elementId: gallery-text
+    elementType: text
+    bounds: [40, 114, 500, 112]
+    content:
+      style: "$body"
+      fontSize: 13.5
+      align: [left, top]
+      text: Leads with the experience name, location and one large photograph. Desktop shows two thumbnails beside the main image plus a View all photos control. Mobile switches to a swipeable gallery with a photo count and previous / next controls.
+  - elementId: div1
+    elementType: shape
+    bounds: [40, 240, 500, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: content-label
+    elementType: text
+    bounds: [40, 254, 300, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: THE MAIN CONTENT
+  - elementId: content-items
+    elementType: text
+    bounds: [40, 278, 500, 170]
+    content:
+      fontSize: 13
+      lineHeight: 1.7
+      color: "$ink"
+      align: [left, top]
+      text: |
+        <p><span style="color:$copper;">1&nbsp;&nbsp;</span>Overview and highlights</p>
+        <p><span style="color:$copper;">2&nbsp;&nbsp;</span>Schedule, itinerary or entry window</p>
+        <p><span style="color:$copper;">3&nbsp;&nbsp;</span>Inclusions and exclusions</p>
+        <p><span style="color:$copper;">4&nbsp;&nbsp;</span>Meeting point and arrival instructions</p>
+        <p><span style="color:$copper;">5&nbsp;&nbsp;</span>Operator-supplied policies</p>
+  - elementId: content-note
+    elementType: text
+    bounds: [40, 452, 500, 44]
+    content:
+      fontSize: 12
+      italic: true
+      lineHeight: 1.45
+      color: "$gray"
+      align: [left, top]
+      text: All the long-form answers sit in one column, so the decision never chases the content.
+  - elementId: v-div
+    elementType: shape
+    bounds: [596, 96, 1, 400]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: panel-label
+    elementType: text
+    bounds: [628, 92, 320, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: THE BOOKING PANEL — DESKTOP
+  - elementId: panel-box
+    elementType: shape
+    bounds: [628, 118, 300, 206]
+    shapeName: rect
+    border: {style: solid, width: 1, color: "$ink"}
+  - elementId: panel-item1
+    elementType: text
+    bounds: [648, 134, 260, 34]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      align: [left, middle]
+      text: Selected experience name
+  - elementId: panel-sep1
+    elementType: shape
+    bounds: [648, 176, 260, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: panel-item2
+    elementType: text
+    bounds: [648, 186, 260, 34]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      align: [left, middle]
+      text: Duration or entry window
+  - elementId: panel-sep2
+    elementType: shape
+    bounds: [648, 228, 260, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: panel-item3
+    elementType: text
+    bounds: [648, 238, 260, 34]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      align: [left, middle]
+      text: Starting price and unit — or quote status
+  - elementId: panel-btn
+    elementType: shape
+    bounds: [648, 282, 260, 32]
+    shapeName: rect
+    fill: {type: solid, color: "$copper"}
+  - elementId: panel-btn-text
+    elementType: text
+    bounds: [648, 282, 260, 32]
+    content:
+      fontSize: 13
+      bold: true
+      letterSpacing: 2
+      color: "$white"
+      align: [center, middle]
+      wrap: false
+      text: BOOK NOW
+  - elementId: mobile-label
+    elementType: text
+    bounds: [628, 348, 320, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: ON MOBILE
+  - elementId: mobile-text
+    elementType: text
+    bounds: [628, 372, 300, 60]
+    content:
+      fontSize: 13
+      lineHeight: 1.5
+      color: "$ink"
+      align: [left, top]
+      text: The panel collapses into a bottom action bar that stays visible while the guest reads and browses.
+  - elementId: mobile-bar
+    elementType: shape
+    bounds: [628, 440, 300, 34]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: mobile-bar-text
+    elementType: text
+    bounds: [628, 440, 300, 34]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$white"
+      align: [center, middle]
+      wrap: false
+      text: BOOK NOW
+  - elementId: footnote
+    elementType: text
+    bounds: [40, 510, 700, 16]
+    content:
+      style: "$foot"
+      align: [left, middle]
+      text: Panel beside the content on desktop · Book Now pinned in a bottom bar on mobile · Source — PRD §3
+  - elementId: pagenum
+    elementType: text
+    bounds: [864, 510, 76, 16]
+    content:
+      style: "$foot"
+      align: [right, middle]
+      color: "$ink"
+      text: 05 / 12

@@ -1,0 +1,305 @@
+pageType: content
+background:
+  type: solid
+  color: "$black"
+elements:
+  - elementId: strip1-img
+    elementType: image
+    bounds: [0, 0, 192, 540]
+    src: media/strip1.jpg
+    fit: {mode: cover}
+  - elementId: strip2-img
+    elementType: image
+    bounds: [192, 0, 192, 540]
+    src: media/strip2.jpg
+    fit: {mode: cover}
+  - elementId: strip3-img
+    elementType: image
+    bounds: [384, 0, 192, 540]
+    src: media/strip3.jpg
+    fit: {mode: cover}
+  - elementId: strip4-img
+    elementType: image
+    bounds: [576, 0, 192, 540]
+    src: media/strip4.jpg
+    fit: {mode: cover}
+  - elementId: strip5-img
+    elementType: image
+    bounds: [768, 0, 192, 540]
+    src: media/strip5.jpg
+    fit: {mode: cover}
+  - elementId: strip1-shade
+    elementType: shape
+    bounds: [0, 210, 192, 330]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 0.55, color: "#000000AD"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: strip2-shade
+    elementType: shape
+    bounds: [192, 210, 192, 330]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 0.55, color: "#000000AD"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: strip3-shade
+    elementType: shape
+    bounds: [384, 210, 192, 330]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 0.55, color: "#000000AD"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: strip4-shade
+    elementType: shape
+    bounds: [576, 210, 192, 330]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 0.55, color: "#000000AD"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: strip5-shade
+    elementType: shape
+    bounds: [768, 210, 192, 330]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 0.55, color: "#000000AD"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: sep1
+    elementType: shape
+    bounds: [191, 0, 2, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: sep2
+    elementType: shape
+    bounds: [383, 0, 2, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: sep3
+    elementType: shape
+    bounds: [575, 0, 2, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: sep4
+    elementType: shape
+    bounds: [767, 0, 2, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: title-band
+    elementType: shape
+    bounds: [0, 0, 960, 92]
+    shapeName: rect
+    fill: {type: solid, color: "#FFFFFFF2"}
+  - elementId: kicker
+    elementType: text
+    bounds: [32, 14, 620, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: THE GUEST JOURNEY · PRD §1
+  - elementId: title
+    elementType: text
+    bounds: [32, 28, 700, 32]
+    content:
+      fontFamily: Unna
+      fontSize: 24
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: How a guest books — five steps, no dead ends
+  - elementId: band-rule
+    elementType: shape
+    bounds: [32, 68, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: band-note
+    elementType: text
+    bounds: [620, 34, 308, 30]
+    content:
+      fontSize: 10.5
+      lineHeight: 1.35
+      color: "$gray"
+      align: [right, top]
+      text: The whole journey runs identically on desktop and mobile.
+  - elementId: s1-num
+    elementType: text
+    bounds: [16, 286, 120, 38]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      color: "$white"
+      align: [left, middle]
+      wrap: false
+      text: "01"
+  - elementId: s1-name
+    elementType: text
+    bounds: [16, 328, 164, 16]
+    content:
+      fontSize: 11.5
+      bold: true
+      letterSpacing: 2
+      color: "#D79740"
+      align: [left, middle]
+      wrap: false
+      text: PICK A CATEGORY
+  - elementId: s1-cap
+    elementType: text
+    bounds: [16, 350, 162, 120]
+    content:
+      fontSize: 11.5
+      lineHeight: 1.45
+      color: "$white"
+      align: [left, top]
+      text: Dinner Cruises, Sunset Cruises, Casinos or Yachts — four photo tiles on the homepage.
+  - elementId: s2-num
+    elementType: text
+    bounds: [208, 286, 120, 38]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      color: "$white"
+      align: [left, middle]
+      wrap: false
+      text: "02"
+  - elementId: s2-name
+    elementType: text
+    bounds: [208, 328, 164, 16]
+    content:
+      fontSize: 11.5
+      bold: true
+      letterSpacing: 2
+      color: "#D79740"
+      align: [left, middle]
+      wrap: false
+      text: BROWSE CARDS
+  - elementId: s2-cap
+    elementType: text
+    bounds: [208, 350, 162, 120]
+    content:
+      fontSize: 11.5
+      lineHeight: 1.45
+      color: "$white"
+      align: [left, top]
+      text: Each card shows a photo, name, place, duration, one highlight and a starting price.
+  - elementId: s3-num
+    elementType: text
+    bounds: [400, 286, 120, 38]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      color: "$white"
+      align: [left, middle]
+      wrap: false
+      text: "03"
+  - elementId: s3-name
+    elementType: text
+    bounds: [400, 328, 164, 16]
+    content:
+      fontSize: 11.5
+      bold: true
+      letterSpacing: 2
+      color: "#D79740"
+      align: [left, middle]
+      wrap: false
+      text: OPEN THE EXPERIENCE
+  - elementId: s3-cap
+    elementType: text
+    bounds: [400, 350, 162, 120]
+    content:
+      fontSize: 11.5
+      lineHeight: 1.45
+      color: "$white"
+      align: [left, top]
+      text: A gallery plus the full story — schedule, inclusions, meeting point, policies.
+  - elementId: s4-num
+    elementType: text
+    bounds: [592, 286, 120, 38]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      color: "$white"
+      align: [left, middle]
+      wrap: false
+      text: "04"
+  - elementId: s4-name
+    elementType: text
+    bounds: [592, 328, 164, 16]
+    content:
+      fontSize: 11.5
+      bold: true
+      letterSpacing: 2
+      color: "#D79740"
+      align: [left, middle]
+      wrap: false
+      text: BOOK NOW
+  - elementId: s4-cap
+    elementType: text
+    bounds: [592, 350, 162, 120]
+    content:
+      fontSize: 11.5
+      lineHeight: 1.45
+      color: "$white"
+      align: [left, top]
+      text: One tap, and the booking page opens with this experience already selected.
+  - elementId: s5-num
+    elementType: text
+    bounds: [784, 286, 120, 38]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      color: "$white"
+      align: [left, middle]
+      wrap: false
+      text: "05"
+  - elementId: s5-name
+    elementType: text
+    bounds: [784, 328, 164, 16]
+    content:
+      fontSize: 11.5
+      bold: true
+      letterSpacing: 2
+      color: "#D79740"
+      align: [left, middle]
+      wrap: false
+      text: REQUEST SENT
+  - elementId: s5-cap
+    elementType: text
+    bounds: [784, 350, 162, 132]
+    content:
+      fontSize: 11.5
+      lineHeight: 1.45
+      color: "$white"
+      align: [left, top]
+      text: |
+        <p>An instant booking reference, with the status <em>Awaiting operator confirmation</em>.</p>
+  - elementId: pagenum
+    elementType: text
+    bounds: [884, 508, 56, 16]
+    content:
+      align: [right, middle]
+      fontSize: 10
+      color: "#FFFFFFB3"
+      text: 03 / 12

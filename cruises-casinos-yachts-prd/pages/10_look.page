@@ -1,0 +1,249 @@
+pageType: content
+background:
+  type: solid
+  color: "$white"
+elements:
+  - elementId: rule-top
+    elementType: shape
+    bounds: [0, 0, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: rule-bottom
+    elementType: shape
+    bounds: [0, 538, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: kicker
+    elementType: text
+    bounds: [40, 14, 700, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: BLUE-AND-WHITE VISUAL DESIGN · PRD §6
+  - elementId: title
+    elementType: text
+    bounds: [40, 30, 880, 34]
+    content:
+      style: "$title"
+      align: [left, middle]
+      wrap: false
+      text: The look — blue and white, specified down to the hex code
+  - elementId: title-rule
+    elementType: shape
+    bounds: [40, 74, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: chip1
+    elementType: shape
+    bounds: [40, 96, 56, 34]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+    border: {style: solid, width: 1, color: "$silver"}
+  - elementId: chip1-hex
+    elementType: text
+    bounds: [112, 96, 120, 16]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: "#FFFFFF"
+  - elementId: chip1-role
+    elementType: text
+    bounds: [112, 114, 440, 16]
+    content:
+      fontSize: 12
+      color: "$gray"
+      align: [left, middle]
+      wrap: false
+      text: Page background — generous spacing around every photograph
+  - elementId: chip2
+    elementType: shape
+    bounds: [40, 148, 56, 34]
+    shapeName: rect
+    fill: {type: solid, color: "$navy"}
+  - elementId: chip2-hex
+    elementType: text
+    bounds: [112, 148, 120, 16]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: "#103554"
+  - elementId: chip2-role
+    elementType: text
+    bounds: [112, 166, 440, 16]
+    content:
+      fontSize: 12
+      color: "$gray"
+      align: [left, middle]
+      wrap: false
+      text: Headings — a deep, calm navy
+  - elementId: chip3
+    elementType: shape
+    bounds: [40, 200, 56, 34]
+    shapeName: rect
+    fill: {type: solid, color: "$ocean"}
+  - elementId: chip3-hex
+    elementType: text
+    bounds: [112, 200, 120, 16]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: "#145D9A"
+  - elementId: chip3-role
+    elementType: text
+    bounds: [112, 218, 440, 16]
+    content:
+      fontSize: 12
+      color: "$gray"
+      align: [left, middle]
+      wrap: false
+      text: Primary buttons — ocean blue with white labels
+  - elementId: chip4
+    elementType: shape
+    bounds: [40, 252, 56, 34]
+    shapeName: rect
+    fill: {type: solid, color: "$paleblue"}
+    border: {style: solid, width: 1, color: "$silver"}
+  - elementId: chip4-hex
+    elementType: text
+    bounds: [112, 252, 120, 16]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: "#EAF4FB"
+  - elementId: chip4-role
+    elementType: text
+    bounds: [112, 270, 440, 16]
+    content:
+      fontSize: 12
+      color: "$gray"
+      align: [left, middle]
+      wrap: false
+      text: Booking summary — a pale blue panel grouping the guest's selections
+  - elementId: div1
+    elementType: shape
+    bounds: [40, 312, 520, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: type-specimen
+    elementType: text
+    bounds: [40, 328, 200, 40]
+    content:
+      fontFamily: Unna
+      fontSize: 24
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: DM Sans
+  - elementId: type-role
+    elementType: text
+    bounds: [240, 334, 330, 32]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.4
+      color: "$ink"
+      align: [left, middle]
+      text: One typeface carries everything — headings, body text, prices and controls.
+  - elementId: div2
+    elementType: shape
+    bounds: [40, 388, 520, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: card-spec
+    elementType: text
+    bounds: [40, 404, 520, 62]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.5
+      color: "$ink"
+      align: [left, top]
+      text: |
+        <p><strong>Cards:</strong> consistent 4:3 photographs. Three cards per row on desktop, two on tablet, one on mobile — the grid adapts, the content never changes.</p>
+  - elementId: v-div
+    elementType: shape
+    bounds: [610, 96, 1, 370]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: r1-num
+    elementType: text
+    bounds: [640, 96, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "01"
+  - elementId: r1-text
+    elementType: text
+    bounds: [640, 126, 290, 78]
+    content:
+      fontSize: 13
+      lineHeight: 1.5
+      color: "$ink"
+      align: [left, top]
+      text: Text always sits on a solid panel wherever a photograph would make it hard to read.
+  - elementId: r2-num
+    elementType: text
+    bounds: [640, 226, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "02"
+  - elementId: r2-text
+    elementType: text
+    bounds: [640, 256, 290, 78]
+    content:
+      fontSize: 13
+      lineHeight: 1.5
+      color: "$ink"
+      align: [left, top]
+      text: Every gallery image carries descriptive alternative text — the experience works for screen readers too.
+  - elementId: r3-num
+    elementType: text
+    bounds: [640, 356, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "03"
+  - elementId: r3-text
+    elementType: text
+    bounds: [640, 386, 290, 78]
+    content:
+      fontSize: 13
+      lineHeight: 1.5
+      color: "$ink"
+      align: [left, top]
+      text: Links, gallery controls and booking fields all work from a keyboard — no mouse required.
+  - elementId: footnote
+    elementType: text
+    bounds: [40, 510, 700, 16]
+    content:
+      style: "$foot"
+      align: [left, middle]
+      text: Palette and typography values as specified in the PRD · Source — PRD §6
+  - elementId: pagenum
+    elementType: text
+    bounds: [864, 510, 76, 16]
+    content:
+      style: "$foot"
+      align: [right, middle]
+      color: "$ink"
+      text: 10 / 12

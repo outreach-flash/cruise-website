@@ -1,0 +1,134 @@
+pageType: content
+background:
+  type: solid
+  color: "$white"
+elements:
+  - elementId: rule-top
+    elementType: shape
+    bounds: [0, 0, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: rule-bottom
+    elementType: shape
+    bounds: [0, 538, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: kicker
+    elementType: text
+    bounds: [40, 14, 700, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: THE BOOKING PAGE · PRD §4
+  - elementId: title
+    elementType: text
+    bounds: [40, 30, 880, 34]
+    content:
+      style: "$title"
+      align: [left, middle]
+      wrap: false
+      text: Review the facts, choose only what that experience offers
+  - elementId: title-rule
+    elementType: shape
+    bounds: [40, 74, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: options-table
+    elementType: table
+    bounds: [40, 92, 880, 304]
+    columnWidths: [0.17, 0.40, 0.43]
+    rowHeights: [0.14, 0.215, 0.215, 0.215, 0.215]
+    style:
+      cellStyle:
+        fontFamily: QuattrocentoSans
+        fontSize: 12.5
+        color: "$ink"
+        lineHeight: 1.35
+        align: [left, middle]
+        border: [null, null, null, null]
+      firstRowStyle:
+        bold: true
+        fontSize: 12
+        letterSpacing: 1
+        color: "$ink"
+        fill: {type: solid, color: "$white"}
+        border: [null, null, {style: solid, width: 1.5, color: "$black"}, null]
+      bodyStyles:
+        - fill: {type: solid, color: "#F4F3F1"}
+        - fill: {type: solid, color: "$white"}
+      firstColumnStyle:
+        bold: true
+    rows:
+      - - text: EXPERIENCE
+        - text: WHAT THE GUEST REVIEWS
+        - text: WHAT THE GUEST CAN SELECT
+      - - text: Dinner cruise
+        - text: Boarding point, departure and return times, menu and entertainment
+        - text: Sailing date and time · guest count · available dining or seating package
+      - - text: Sunset cruise
+        - text: Route, boarding time, sailing duration and viewing areas
+        - text: Date · departure slot · guest count · available extras
+      - - text: Casino
+        - text: Venue, entry window, pass inclusions and entry conditions
+        - text: Visit date · eligible guest count · available pass tier
+      - - text: Yacht
+        - text: Vessel photos, capacity, marina, amenities and charter inclusions
+        - text: Date · start time · charter duration · party size · available extras
+  - elementId: table-sep
+    elementType: shape
+    bounds: [40, 412, 880, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: note1-num
+    elementType: text
+    bounds: [40, 428, 40, 26]
+    content:
+      fontFamily: Unna
+      fontSize: 18
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "01"
+  - elementId: note1
+    elementType: text
+    bounds: [86, 426, 394, 58]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.45
+      color: "$ink"
+      align: [left, top]
+      text: Only the choices configured for that experience appear — never a generic form. The photo, name and location stay above the form as a constant reminder of what is being booked.
+  - elementId: note2-num
+    elementType: text
+    bounds: [530, 428, 40, 26]
+    content:
+      fontFamily: Unna
+      fontSize: 18
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "02"
+  - elementId: note2
+    elementType: text
+    bounds: [576, 426, 344, 58]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.45
+      color: "$ink"
+      align: [left, top]
+      text: Quote-only experiences show “Quote requested” instead of a total. Name and preferred contact method are collected before submitting.
+  - elementId: footnote
+    elementType: text
+    bounds: [40, 510, 700, 16]
+    content:
+      style: "$foot"
+      align: [left, middle]
+      text: Experience details and guest options per experience type · Source — PRD §4, booking page table
+  - elementId: pagenum
+    elementType: text
+    bounds: [864, 510, 76, 16]
+    content:
+      style: "$foot"
+      align: [right, middle]
+      color: "$ink"
+      text: 06 / 12

@@ -1,0 +1,64 @@
+pageType: final
+background:
+  type: solid
+  color: "$black"
+elements:
+  - elementId: bg-photo
+    elementType: image
+    bounds: [0, 0, 960, 540]
+    src: media/closing.jpg
+    fit: {mode: cover}
+  - elementId: bg-shade
+    elementType: shape
+    bounds: [0, 120, 960, 420]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000033"}
+        - {position: 1, color: "#000000D9"}
+  - elementId: kicker
+    elementType: text
+    bounds: [0, 40, 960, 14]
+    content:
+      align: [center, middle]
+      fontSize: 11
+      letterSpacing: 4
+      color: "#FFFFFFCC"
+      text: IN CLOSING
+  - elementId: statement
+    elementType: text
+    bounds: [130, 336, 700, 92]
+    content:
+      fontFamily: Unna
+      fontSize: 30
+      lineHeight: 1.35
+      color: "$white"
+      align: [center, top]
+      text: |
+        <p>The website is specified.</p>
+        <p>What remains is the money — and the operator's content.</p>
+  - elementId: closing-rule
+    elementType: shape
+    bounds: [430, 442, 100, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$gold"}
+  - elementId: next-steps
+    elementType: text
+    bounds: [180, 458, 600, 40]
+    content:
+      fontSize: 13
+      lineHeight: 1.5
+      color: "#FFFFFFD9"
+      align: [center, top]
+      text: Settle the confirmation model · collect the operator's content · pass the six launch checks.
+  - elementId: pagenum
+    elementType: text
+    bounds: [884, 508, 56, 16]
+    content:
+      align: [right, middle]
+      fontSize: 10
+      color: "#FFFFFFB3"
+      text: 12 / 12

@@ -1,0 +1,62 @@
+pageType: cover
+background:
+  type: solid
+  color: "$black"
+elements:
+  - elementId: bg-photo
+    elementType: image
+    bounds: [0, 0, 960, 540]
+    src: media/cover.jpg
+    fit: {mode: cover}
+  - elementId: bg-shade
+    elementType: shape
+    bounds: [0, 240, 960, 300]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#00000000"}
+        - {position: 1, color: "#000000B8"}
+  - elementId: kicker
+    elementType: text
+    bounds: [0, 42, 960, 16]
+    content:
+      align: [center, middle]
+      letterSpacing: 4
+      fontSize: 11
+      color: "#FFFFFFD9"
+      text: WEBSITE PRODUCT REQUIREMENTS · REVIEW DRAFT · 21 NOVEMBER 2026
+  - elementId: title
+    elementType: text
+    bounds: [80, 318, 800, 74]
+    content:
+      align: [center, middle]
+      fontFamily: Unna
+      fontSize: 56
+      color: "$white"
+      wrap: false
+      text: Cruises, Casinos &amp; Yachts
+  - elementId: title-rule
+    elementType: shape
+    bounds: [430, 406, 100, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$gold"}
+  - elementId: subtitle
+    elementType: text
+    bounds: [160, 424, 640, 52]
+    content:
+      align: [center, top]
+      fontSize: 15.5
+      lineHeight: 1.5
+      color: "#FFFFFFE6"
+      text: One booking website for four kinds of nights out — dinner cruises, sunset cruises, casinos and yacht charters — explained without the jargon.
+  - elementId: pagenum
+    elementType: text
+    bounds: [884, 508, 56, 16]
+    content:
+      align: [right, middle]
+      fontSize: 10
+      color: "#FFFFFFB3"
+      text: 01 / 12

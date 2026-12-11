@@ -1,0 +1,189 @@
+"use client";
+
+import clsx from "clsx";
+import Image from "next/image";
+import { useRef, useState } from "react";
+import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
+import { gsap, useGSAP } from "@/components/motion/gsap";
+import { useScrollTo } from "@/components/motion/SmoothScroll";
+import { categories } from "@/content/categories";
+import type { Category } from "@/content/types";
+import { usePlan } from "./PlanProvider";
+
+const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
+const VIGNETTE =
+  "bg-[linear-gradient(90deg,rgba(6,22,30,.88),rgba(6,22,30,.44)_44%,rgba(6,22,30,.06)_75%),linear-gradient(0deg,rgba(6,22,30,.68),transparent_42%,rgba(6,22,30,.36))] max-md:bg-[linear-gradient(0deg,rgba(6,22,30,.9)_0%,rgba(6,22,30,.4)_62%,rgba(6,22,30,.25))]";
+
+/**
+ * "A day in four chapters". The stage is exactly one viewport and is pinned while
+ * scrolling steps through the chapters (replaces the old 430vh wrapper).
+ * Reduced motion: four static full-viewport panels instead.
+ */
+export function Voyage() {
+  const root = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const trigger = useRef<ScrollTriggerType | null>(null);
+  const [active, setActive] = useState(0);
+  const { planFor } = usePlan();
+  const scrollTo = useScrollTo();
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const chapters = gsap.utils.toArray<HTMLElement>("[data-chapter]", stage.current);
+        const media = gsap.utils.toArray<HTMLElement>("[data-chapter-media]", stage.current);
+
+        gsap.set(chapters[0], { autoAlpha: 1, y: 0 });
+        gsap.set(chapters.slice(1), { autoAlpha: 0, y: 30 });
+        gsap.set(media[0], { opacity: 1, scale: 1.03 });
+        gsap.set(media.slice(1), { opacity: 0, scale: 1.08 });
+
+        const timeline = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: stage.current,
+            pin: true,
+            start: "top top",
+            end: () => `+=${window.innerHeight * 3}`,
+            scrub: 0.55,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => setActive(Math.min(3, Math.floor(self.progress * 4))),
+          },
+        });
+        for (let i = 1; i < 4; i += 1) {
+          timeline
+            .to(media[i - 1], { opacity: 0, scale: 1.015, duration: 0.8 }, i)
+            .to(media[i], { opacity: 1, scale: 1.025, duration: 0.8 }, i)
+            .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
+            .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
+        }
+        timeline.to({}, { duration: 0.8 });
+        trigger.current = timeline.scrollTrigger ?? null;
+
+        return () => {
+          trigger.current = null;
+        };
+      });
+    },
+    { scope: root },
+  );
+
+  const jumpTo = (index: number) => {
+    const st = trigger.current;
+    if (!st) return;
+    scrollTo(st.start + (st.end - st.start) * CHAPTER_STOPS[index], { duration: 1.1 });
+  };
+
+  return (
+    <section ref={root} id="voyage" aria-label="A day in four chapters" className="relative bg-ink-950 text-white">
+      {/* Animated, pinned stage */}
+      <div ref={stage} className="relative h-dvh overflow-hidden motion-reduce:hidden">
+        <div className="absolute inset-0" aria-hidden="true">
+          {categories.map((category, index) => (
+            <div key={category.slug} data-chapter-media className={clsx("absolute inset-0", index > 0 && "opacity-0")}>
+              <Image
+                src={category.image.src}
+                alt=""
+                fill
+                sizes="100vw"
+                className="object-cover max-md:object-[60%_center]"
+                style={{ objectPosition: category.image.position }}
+              />
+            </div>
+          ))}
+          <div className={clsx("absolute inset-0", VIGNETTE)} />
+        </div>
+
+        <div className="absolute inset-x-[var(--pad)] top-[calc(var(--header-h)+18px)] z-[3] flex justify-between border-t border-white/30 pt-3.5 text-[8px] uppercase tracking-[0.17em] max-md:text-[7px]">
+          <span>The Waterline Journal · No. 01</span>
+          <span className="max-md:hidden">A day in four chapters</span>
+        </div>
+
+        <div className="absolute left-[var(--pad)] top-1/2 z-[2] grid w-[min(590px,55vw)] -translate-y-[42%] max-md:inset-x-[var(--pad)] max-md:bottom-[90px] max-md:top-auto max-md:w-auto max-md:translate-y-0">
+          {categories.map((category, index) => (
+            <article
+              key={category.slug}
+              data-chapter
+              inert={active !== index}
+              className={clsx("col-start-1 row-start-1", index > 0 && "invisible opacity-0")}
+            >
+              <ChapterCopy category={category} onPlan={() => planFor(category.featured)} />
+            </article>
+          ))}
+        </div>
+
+        <div
+          className="absolute right-[var(--pad)] top-1/2 z-[4] flex -translate-y-1/2 flex-col max-md:hidden"
+          role="group"
+          aria-label="Voyage chapters"
+        >
+          {categories.map((category, index) => (
+            <button
+              key={category.slug}
+              type="button"
+              aria-pressed={active === index}
+              aria-label={`Go to ${category.name.toLowerCase()} chapter`}
+              onClick={() => jumpTo(index)}
+              className="group grid min-h-[66px] w-[140px] grid-cols-[22px_36px_1fr] items-center gap-2 py-2 text-left text-[9px] text-white/55 transition-colors hover:text-white aria-pressed:text-white"
+            >
+              <span className="text-[8px]">{category.index}</span>
+              <i className="h-px origin-left scale-x-[.45] bg-current transition-transform duration-300 group-aria-pressed:scale-x-100" />
+              <b className="font-normal">{category.shortName}</b>
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="absolute bottom-[34px] right-[var(--pad)] flex items-center gap-3 text-[10px] tracking-[0.12em] max-md:bottom-[26px] max-md:left-[var(--pad)] max-md:right-auto"
+          aria-hidden="true"
+        >
+          <span className="font-display text-[24px]">{String(active + 1).padStart(2, "0")}</span>
+          <i className="h-px w-[60px] bg-white/45 max-md:w-[45px]" />
+          04
+        </div>
+      </div>
+
+      {/* Reduced motion: four static viewport panels */}
+      <div className="hidden motion-reduce:block">
+        {categories.map((category) => (
+          <div key={category.slug} className="screen-section isolate flex flex-col justify-end section-pad pb-[12dvh]">
+            <Image
+              src={category.image.src}
+              alt=""
+              fill
+              sizes="100vw"
+              className="-z-20 object-cover"
+              style={{ objectPosition: category.image.position }}
+            />
+            <div className={clsx("absolute inset-0 -z-10", VIGNETTE)} aria-hidden="true" />
+            <div className="max-w-[590px]">
+              <ChapterCopy category={category} onPlan={() => planFor(category.featured)} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ChapterCopy({ category, onPlan }: { category: Category; onPlan: () => void }) {
+  return (
+    <>
+      <p className="mb-[clamp(12px,2.8dvh,26px)] text-[13px] tracking-[0.1em] max-md:text-[11px]">
+        {category.time} <span className="text-[9px] uppercase tracking-[0.17em]">· {category.name}</span>
+      </p>
+      <h2 className="display-heading mb-[clamp(14px,3.2dvh,30px)] text-[clamp(56px,min(7.2vw,12.5dvh),116px)] max-md:text-[clamp(46px,min(15vw,8dvh),62px)]">
+        {category.chapter.headline[0]}
+        <br />
+        <em>{category.chapter.headline[1]}</em>
+      </h2>
+      <p className="mb-[clamp(10px,2.6dvh,24px)] max-w-[400px] text-[16px] leading-[1.65] max-md:max-w-[340px] max-md:text-[14px]">
+        {category.chapter.copy}
+      </p>
+      <button type="button" className="text-link text-white hover:text-brass max-md:text-[11px]" onClick={onPlan}>
+        {category.chapter.cta} <span aria-hidden="true">→</span>
+      </button>
+    </>
+  );
+}

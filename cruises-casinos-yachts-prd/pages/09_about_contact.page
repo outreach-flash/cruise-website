@@ -1,0 +1,157 @@
+pageType: content
+background:
+  type: solid
+  color: "$white"
+elements:
+  - elementId: band1-img
+    elementType: image
+    bounds: [0, 0, 320, 300]
+    src: media/band1.jpg
+    fit: {mode: cover}
+  - elementId: band2-img
+    elementType: image
+    bounds: [320, 0, 320, 300]
+    src: media/band2.jpg
+    fit: {mode: cover}
+  - elementId: band3-img
+    elementType: image
+    bounds: [640, 0, 320, 300]
+    src: media/band3.jpg
+    fit: {mode: cover}
+  - elementId: band-sep1
+    elementType: shape
+    bounds: [319, 0, 2, 300]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: band-sep2
+    elementType: shape
+    bounds: [639, 0, 2, 300]
+    shapeName: rect
+    fill: {type: solid, color: "$white"}
+  - elementId: kicker
+    elementType: text
+    bounds: [32, 322, 700, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: ABOUT US AND CONTACT · PRD §5
+  - elementId: title
+    elementType: text
+    bounds: [32, 338, 800, 32]
+    content:
+      fontFamily: Unna
+      fontSize: 25
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: Trust is part of the product
+  - elementId: title-rule
+    elementType: shape
+    bounds: [32, 380, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: c1-num
+    elementType: text
+    bounds: [32, 400, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "01"
+  - elementId: c1-label
+    elementType: text
+    bounds: [32, 430, 264, 18]
+    content:
+      fontSize: 12
+      bold: true
+      letterSpacing: 2
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: ABOUT US
+  - elementId: c1-text
+    elementType: text
+    bounds: [32, 452, 264, 56]
+    content:
+      fontSize: 12
+      lineHeight: 1.45
+      color: "$ink"
+      align: [left, top]
+      text: Introduces the business and the team, explains their role in arranging experiences, and says who confirms the booking.
+  - elementId: c2-num
+    elementType: text
+    bounds: [352, 400, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "02"
+  - elementId: c2-label
+    elementType: text
+    bounds: [352, 430, 264, 18]
+    content:
+      fontSize: 12
+      bold: true
+      letterSpacing: 2
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: CONTACT
+  - elementId: c2-text
+    elementType: text
+    bounds: [352, 452, 264, 56]
+    content:
+      fontSize: 12
+      lineHeight: 1.45
+      color: "$ink"
+      align: [left, top]
+      text: Verified business contact channels only, plus an enquiry form — name, reply details, message, optional booking reference.
+  - elementId: c3-num
+    elementType: text
+    bounds: [672, 400, 60, 28]
+    content:
+      fontFamily: Unna
+      fontSize: 20
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: "03"
+  - elementId: c3-label
+    elementType: text
+    bounds: [672, 430, 264, 18]
+    content:
+      fontSize: 12
+      bold: true
+      letterSpacing: 2
+      color: "$ink"
+      align: [left, middle]
+      wrap: false
+      text: RECEIPT
+  - elementId: c3-text
+    elementType: text
+    bounds: [672, 452, 264, 56]
+    content:
+      fontSize: 12
+      lineHeight: 1.45
+      color: "$ink"
+      align: [left, top]
+      text: A successful enquiry shows a receipt — proof, not a promise that someone will read it eventually.
+  - elementId: footnote
+    elementType: text
+    bounds: [32, 512, 700, 16]
+    content:
+      style: "$foot"
+      align: [left, middle]
+      text: Both pages link onward — browse experiences, contact the team · Source — PRD §5
+  - elementId: pagenum
+    elementType: text
+    bounds: [856, 512, 76, 16]
+    content:
+      style: "$foot"
+      align: [right, middle]
+      color: "$ink"
+      text: 09 / 12

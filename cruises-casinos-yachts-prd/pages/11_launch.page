@@ -1,0 +1,118 @@
+pageType: content
+background:
+  type: solid
+  color: "$white"
+elements:
+  - elementId: rule-top
+    elementType: shape
+    bounds: [0, 0, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: rule-bottom
+    elementType: shape
+    bounds: [0, 538, 960, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$black"}
+  - elementId: kicker
+    elementType: text
+    bounds: [40, 14, 700, 13]
+    content:
+      style: "$kicker"
+      align: [left, middle]
+      text: LAUNCH ACCEPTANCE CHECKS · PRD §7
+  - elementId: title
+    elementType: text
+    bounds: [40, 30, 880, 34]
+    content:
+      style: "$title"
+      align: [left, middle]
+      wrap: false
+      text: Definition of done — six gates, then a seven-item shopping list
+  - elementId: title-rule
+    elementType: shape
+    bounds: [40, 74, 72, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+  - elementId: left-label
+    elementType: text
+    bounds: [40, 94, 420, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: SIX CHECKS THE SITE MUST PASS
+  - elementId: left-items
+    elementType: text
+    bounds: [40, 122, 470, 372]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.62
+      color: "$ink"
+      align: [left, top]
+      text: |
+        <p><span style="color:$copper;">1&nbsp;&nbsp;</span>Card → detail → booking works in all four categories, on desktop and mobile.</p>
+        <p style="margin-top:7px"><span style="color:$copper;">2&nbsp;&nbsp;</span>The form keeps the exact experience selected and shows only its configured options.</p>
+        <p style="margin-top:7px"><span style="color:$copper;">3&nbsp;&nbsp;</span>Changing party size on a per-charter yacht keeps the charter pricing unit.</p>
+        <p style="margin-top:7px"><span style="color:$copper;">4&nbsp;&nbsp;</span>The server validates availability, capacity, selections and price before accepting.</p>
+        <p style="margin-top:7px"><span style="color:$copper;">5&nbsp;&nbsp;</span>A failed submission keeps guest details; retrying creates one request, one reference.</p>
+        <p style="margin-top:7px"><span style="color:$copper;">6&nbsp;&nbsp;</span>The operator receives the same experience, date, options and contact details the guest reviewed.</p>
+  - elementId: v-div
+    elementType: shape
+    bounds: [540, 96, 1, 396]
+    shapeName: rect
+    fill: {type: solid, color: "$silver"}
+  - elementId: right-label
+    elementType: text
+    bounds: [576, 94, 360, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      letterSpacing: 2
+      color: "$copper"
+      align: [left, middle]
+      wrap: false
+      text: NEEDED FROM THE OPERATOR
+  - elementId: right-items
+    elementType: text
+    bounds: [576, 122, 350, 372]
+    content:
+      fontSize: 12.5
+      lineHeight: 1.62
+      color: "$ink"
+      align: [left, top]
+      text: |
+        <p><span style="color:$copper;">1&nbsp;&nbsp;</span>Approved listing details and photographs</p>
+        <p style="margin-top:7px"><span style="color:$copper;">2&nbsp;&nbsp;</span>Schedules</p>
+        <p style="margin-top:7px"><span style="color:$copper;">3&nbsp;&nbsp;</span>Prices and units</p>
+        <p style="margin-top:7px"><span style="color:$copper;">4&nbsp;&nbsp;</span>Policies</p>
+        <p style="margin-top:7px"><span style="color:$copper;">5&nbsp;&nbsp;</span>Business contact channels</p>
+        <p style="margin-top:7px"><span style="color:$copper;">6&nbsp;&nbsp;</span>Destination for incoming requests</p>
+        <p style="margin-top:7px"><span style="color:$copper;">7&nbsp;&nbsp;</span>The final booking confirmation flow</p>
+  - elementId: right-note
+    elementType: text
+    bounds: [576, 452, 350, 40]
+    content:
+      fontSize: 11.5
+      italic: true
+      lineHeight: 1.4
+      color: "$gray"
+      align: [left, top]
+      text: No operator content, no launch — the six gates cannot pass on placeholders.
+  - elementId: footnote
+    elementType: text
+    bounds: [40, 510, 700, 16]
+    content:
+      style: "$foot"
+      align: [left, middle]
+      text: Acceptance criteria quoted from the PRD · Source — PRD §7, launch acceptance checks
+  - elementId: pagenum
+    elementType: text
+    bounds: [864, 510, 76, 16]
+    content:
+      style: "$foot"
+      align: [right, middle]
+      color: "$ink"
+      text: 11 / 12
