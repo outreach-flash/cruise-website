@@ -43,3 +43,8 @@ next-env.d.ts
 # brainstorm / plan scratch
 .superpowers/
 cruise-animation.mp4
+
+# cloudflare
+.dev.vars
+.wrangler/
+.open-next/

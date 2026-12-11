@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "waterline",
+	"compatibility_date": "2026-12-11",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+	"services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "waterline" }],
+	"r2_buckets": [
+		{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "waterline-opennext-cache" }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			// placeholder id: fine for local D1; replace with the real id before deploying
+			"database_name": "waterline-db",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "drizzle"
+		},
+		{
+			// OpenNext tag cache shares the app database (it creates its own `revalidations` table)
+			"binding": "NEXT_TAG_CACHE_D1",
+			"database_name": "waterline-db",
+			"database_id": "00000000-0000-0000-0000-000000000000"
+		}
+	]
+}
