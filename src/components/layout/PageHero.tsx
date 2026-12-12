@@ -22,7 +22,8 @@ export function PageHero({ image, eyebrow, headline, intro, footer, children, id
         src={image.src}
         alt=""
         fill
-        preload
+        loading="eager"
+        fetchPriority="high"
         sizes="100vw"
         className="-z-20 object-cover"
         style={{ objectPosition: image.position }}

@@ -25,7 +25,7 @@ export default function ContactPage() {
         aria-labelledby="contact-title"
         className="isolate flex items-center bg-ink-950 text-white section-pad pb-[clamp(16px,4dvh,48px)] pt-[calc(var(--header-h)+clamp(12px,3dvh,40px))]"
       >
-        <Image src={images.sunset.src} alt="" fill preload sizes="100vw" className="-z-20 object-cover" />
+        <Image src={images.sunset.src} alt="" fill loading="eager" fetchPriority="high" sizes="100vw" className="-z-20 object-cover" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(6,24,34,.88),rgba(6,24,34,.5)_60%,rgba(6,24,34,.3))]" />
 
         <div className="grid w-full items-center gap-[clamp(16px,4dvh,48px)] lg:grid-cols-[1fr_minmax(360px,460px)] lg:gap-[8vw]">

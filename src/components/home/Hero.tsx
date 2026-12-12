@@ -39,7 +39,8 @@ export function Hero() {
           src={images.yacht.src}
           alt=""
           fill
-          preload
+          loading="eager"
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover object-[center_52%] max-md:object-[63%_center]"
         />
