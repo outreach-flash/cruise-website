@@ -1,33 +1,87 @@
 "use client";
 
-import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Field } from "@/components/forms/Field";
 import { images } from "@/content/images";
 import type { ExperienceRecord, ImageAsset } from "@/content/types";
+import { formatFromPrice } from "@/lib/booking/format";
+import { useToast } from "../../Toast";
 import type { UpdateState } from "./actions";
-import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, ScheduleEditor, Segmented, Stepper, Switch } from "./controls";
+import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, PriceRuleRows, ScheduleEditor, Segmented, Stepper } from "./controls";
 
 type Props = {
   record: ExperienceRecord;
   editable: string[];
   action: (prev: UpdateState, form: FormData) => Promise<UpdateState>;
+  undo: (previous: Record<string, unknown>) => Promise<UpdateState>;
 };
 
 const imageKey = (img: ImageAsset) => Object.entries(images).find(([, lib]) => lib.src === img.src)?.[0] ?? "";
 
-const SECTIONS = [
-  ["basics", "Basics"], ["story", "Story"], ["included", "Included"], ["schedule", "Schedule"], ["meeting", "Meeting point"],
-  ["photos", "Photos"], ["chapter", "Home page"], ["availability", "Availability"], ["pricing", "Pricing"], ["options", "Booking options"],
+/** Decisions come first (they change what guests can book), then the words and photos. */
+const DECIDE = [["pricing", "Pricing"], ["special", "Special prices"], ["availability", "Availability"], ["options", "Booking options"]] as const;
+const CONTENT = [
+  ["basics", "Basics"], ["story", "Story"], ["included", "Included"], ["schedule", "Schedule"],
+  ["meeting", "Meeting point"], ["photos", "Photos"], ["chapter", "Home page"],
 ] as const;
+const LABELS = new Map<string, string>([...DECIDE, ...CONTENT]);
+const SECTION_IDS: string[] = [...DECIDE, ...CONTENT].map(([id]) => id);
 
-function Section({ id, title, hint, children }: { id: string; title: string; hint: string; children: ReactNode }) {
+/** Which section a validation error key belongs to, so the rail can flag it and the page can jump to it. */
+const KEY_SECTION: Record<string, string> = {
+  title: "basics", tripType: "basics", shortName: "basics", duration: "basics", location: "basics", time: "basics", meta: "basics", highlight: "basics",
+  description: "story", overview: "story", highlights: "story", inclusions: "included", exclusions: "included", policies: "included",
+  schedule: "schedule", meetingPoint: "meeting", image: "photos", gallery: "photos", chapter: "chapter",
+  enabled: "availability", bookingOpensOn: "availability", bookingClosesOn: "availability", blockedDates: "availability",
+  price: "pricing", priceRules: "special", bookingMode: "pricing", options: "options",
+};
+
+/** One line per section: the form's current values, so "changed" is just "differs from when the page loaded". */
+function signatures(form: HTMLFormElement) {
+  const sig = new Map<string, string>();
+  for (const el of Array.from(form.elements) as HTMLInputElement[]) {
+    if (!el.name || el.disabled || el.name.startsWith("ui-")) continue;
+    if ((el.type === "checkbox" || el.type === "radio") && !el.checked) continue;
+    const id = el.closest("section[id]")?.id;
+    if (id) sig.set(id, `${sig.get(id) ?? ""}${el.name}\u0001${el.value}\u0002`);
+  }
+  return sig;
+}
+
+type Draft = { title: string; tripType: string; meta: string; description: string; from: string; unit: string; imageKey: string; alt: string };
+const readDraft = (form: HTMLFormElement): Draft => {
+  const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "";
+  return { title: v("title"), tripType: v("tripType"), meta: v("meta"), description: v("description"), from: v("price.from"), unit: v("price.unit"), imageKey: v("image.key"), alt: v("image.alt") };
+};
+const sameDraft = (a: Draft, b: Draft) => (Object.keys(a) as (keyof Draft)[]).every((k) => a[k] === b[k]);
+
+/** Lets each Section show its own Discard button and remount its controls (their state lives inside them). */
+const SectionCtx = createContext<{ dirty: string[]; epochs: Record<string, number>; discard: (id: string) => void; busy: boolean }>({
+  dirty: [], epochs: {}, discard: () => {}, busy: false,
+});
+
+function Section({ id, title, hint, locked, children }: { id: string; title: string; hint: string; locked?: boolean; children: ReactNode }) {
+  const { dirty, epochs, discard, busy } = useContext(SectionCtx);
   return (
     <section id={id} className="adm-card grid scroll-mt-6 content-start gap-5 p-6">
-      <div>
-        <h2 className="m-0 text-[17px]">{title}</h2>
-        <p className="m-0 mt-1 text-ink-700">{hint}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="m-0 flex items-center gap-2 text-[17px]">
+            {title}
+            {locked && <span className="adm-lock">Owner only</span>}
+          </h2>
+          <p className="m-0 mt-1 text-ink-700">{hint}</p>
+        </div>
+        {dirty.includes(id) && (
+          <button type="button" className="ghost-button adm-press adm-reveal flex-none" onClick={() => discard(id)} disabled={busy}>
+            Discard changes
+          </button>
+        )}
       </div>
-      {children}
+      <div key={epochs[id] ?? 0} className="grid content-start gap-5">
+        {children}
+      </div>
     </section>
   );
 }
@@ -39,10 +93,53 @@ const Sub = ({ title, children }: { title: string; children: ReactNode }) => (
   </div>
 );
 
-export function ExperienceForm({ record, editable, action }: Props) {
-  const [state, run, pending] = useActionState(action, undefined);
+const GROUPS = [["Decide", DECIDE], ["Content", CONTENT]] as const;
+
+const errorSections = (errors?: Record<string, string>) =>
+  new Set<string>(Object.keys(errors ?? {}).map((k) => KEY_SECTION[k.split(".")[0]]).filter(Boolean));
+
+/** The guest-facing card, drawn from what is in the form right now. Inert: it is a picture, not a link. */
+function GuestPreview({ draft, record }: { draft: Draft; record: ExperienceRecord }) {
+  const lib = (images as Record<string, ImageAsset>)[draft.imageKey];
+  const image = lib ? { ...lib, alt: draft.alt || lib.alt } : record.image;
+  const from = draft.from === "" || Number.isNaN(Number(draft.from)) ? null : Number(draft.from);
+  const unit = (draft.unit || record.price.unit) as ExperienceRecord["price"]["unit"];
+  return (
+    <div inert aria-hidden="true" className="adm-preview">
+      <ExperienceCard
+        href="#"
+        image={image}
+        title={draft.title}
+        subtitle={draft.tripType}
+        meta={draft.meta}
+        description={draft.description}
+        price={formatFromPrice({ price: { ...record.price, from, unit } })}
+        cta={unit === "quote" ? "Request a quote" : "Book now"}
+        sizes="280px"
+      />
+    </div>
+  );
+}
+
+export function ExperienceForm({ record, editable, action, undo }: Props) {
+  const [result, setResult] = useState<UpdateState>();
+  const [pending, startSave] = useTransition();
+  const [epoch, setEpoch] = useState(0);
+  const [epochs, setEpochs] = useState<Record<string, number>>({});
+  const [dirty, setDirty] = useState<string[]>([]);
+  const [active, setActive] = useState<string>(DECIDE[0][0]);
+  const [draft, setDraft] = useState<Draft>(() => ({
+    title: record.title, tripType: record.tripType, meta: record.meta, description: record.description,
+    from: record.price.from === null ? "" : String(record.price.from), unit: record.price.unit, imageKey: imageKey(record.image), alt: record.image.alt,
+  }));
+  const formRef = useRef<HTMLFormElement>(null);
+  const baseline = useRef(new Map<string, string>());
+  const toast = useToast();
+  // A saved or discarded form remounts its body: the controls keep their own state, so a fresh key is the reset.
+  const bodyKey = `${record.updatedAt}:${epoch}`;
+  const errSecs = errorSections(result?.errors);
   const can = (field: string) => editable.includes(field);
-  const err = (name: string) => state?.errors?.[name];
+  const err = (name: string) => result?.errors?.[name];
   const { options } = record;
   const [unit, setUnit] = useState<string>(record.price.unit);
 
@@ -68,36 +165,230 @@ export function ExperienceForm({ record, editable, action }: Props) {
   );
   const photoErr = err("image") ?? err("image.alt");
 
+  const lockedIds = new Set<string>([
+    ...(can("price") ? [] : ["pricing"]), ...(can("priceRules") ? [] : ["special"]), ...(can("bookingOpensOn") ? [] : ["availability"]), ...(can("options") ? [] : ["options"]),
+  ]);
+  const changedNames = dirty.map((id) => LABELS.get(id) ?? id).join(", ");
+  const saved = !!result?.ok && !!result.changed?.length && dirty.length === 0;
+  const label = pending ? "Saving…" : saved ? "Saved" : "Save changes";
+
+  const discard = () => {
+    setEpoch((n) => n + 1);
+    setUnit(record.price.unit);
+    setResult(undefined);
+  };
+  const discardSection = (id: string) => {
+    setEpochs((e) => ({ ...e, [id]: (e[id] ?? 0) + 1 }));
+    if (id === "pricing") setUnit(record.price.unit);
+  };
+  const revert = (previous: Record<string, unknown>) =>
+    startSave(async () => {
+      const r = await undo(previous);
+      setResult(undefined);
+      toast({ message: r?.ok ? "Reverted." : (r?.message ?? "Could not undo."), tone: r?.ok ? undefined : "error" });
+    });
+  const submit = (form: HTMLFormElement) => {
+    if (!dirty.length) return;
+    const data = new FormData(form);
+    startSave(async () => {
+      const r = await action(undefined, data);
+      setResult(r);
+      if (r?.ok && r.changed?.length) {
+        const n = r.changed.length;
+        toast({ message: `Saved ${n} ${n === 1 ? "field" : "fields"}.`, actionLabel: "Undo", onAction: () => revert(r.previous ?? {}) });
+      }
+    });
+  };
+
+  // Measure what changed: a baseline of every section's values, taken once the controls have filled their hidden inputs.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const measure = () => {
+      const now = signatures(form);
+      const changed = SECTION_IDS.filter((id) => (now.get(id) ?? "") !== (baseline.current.get(id) ?? ""));
+      setDirty((prev) => (prev.join() === changed.join() ? prev : changed));
+      const next = readDraft(form);
+      setDraft((prev) => (sameDraft(prev, next) ? prev : next));
+      form.querySelectorAll("section[id]").forEach((sec) => sec.toggleAttribute("data-dirty", changed.includes(sec.id)));
+    };
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    const mo = new MutationObserver(schedule);
+    const t = window.setTimeout(() => {
+      baseline.current = signatures(form);
+      measure();
+      mo.observe(form, { subtree: true, childList: true, attributes: true, attributeFilter: ["value"] });
+    }, 0);
+    form.addEventListener("input", schedule);
+    form.addEventListener("change", schedule);
+    return () => {
+      window.clearTimeout(t);
+      cancelAnimationFrame(raf);
+      mo.disconnect();
+      form.removeEventListener("input", schedule);
+      form.removeEventListener("change", schedule);
+    };
+  }, [bodyKey]);
+
+  // Scroll-spy for the rail.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActive(top.target.id);
+      },
+      { rootMargin: "-8% 0px -80% 0px" },
+    );
+    form.querySelectorAll("section[id]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [bodyKey]);
+
+  // Flag sections with errors, and bring the first one into view when a save is rejected.
+  useEffect(() => {
+    formRef.current?.querySelectorAll("section[id]").forEach((sec) => sec.toggleAttribute("data-error", errSecs.has(sec.id)));
+  });
+  useEffect(() => {
+    const first = SECTION_IDS.find((id) => errorSections(result?.errors).has(id));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (first) document.getElementById(first)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, [result]);
+
+  // Leaving with unsaved edits asks first; Ctrl/Cmd+S saves.
+  useEffect(() => {
+    if (!dirty.length) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        formRef.current?.requestSubmit();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <form
-      // `action` keeps the form working without JS; with JS, onSubmit runs it without React's automatic form reset,
-      // so a rejected save keeps what was typed.
-      action={run}
+      ref={formRef}
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        startTransition(() => run(data));
+        submit(e.currentTarget);
       }}
-      className="grid gap-6"
+      className="adm-edit adm-rise"
+      style={{ "--i": 3 } as CSSProperties}
     >
-      <nav aria-label="Sections" className="no-scrollbar -mt-2 flex gap-1 overflow-x-auto">
-        {SECTIONS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-full border border-mist bg-white px-3 py-1 font-bold text-ink-700 hover:text-ink-950">{label}</a>
-        ))}
-      </nav>
+      <aside className="adm-rail">
+        <nav aria-label="Sections">
+          {GROUPS.map(([group, items]) => (
+            <div key={group} className="adm-rail-group">
+              <p className="adm-rail-h">{group}</p>
+              {items.map(([id, name]) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={() => setActive(id)}
+                  className="adm-rail-link"
+                  aria-current={active === id ? "location" : undefined}
+                  data-dirty={dirty.includes(id) || undefined}
+                  data-error={errSecs.has(id) || undefined}
+                >
+                  <span>{name}</span>
+                  {lockedIds.has(id) && <span className="adm-lock" title="Only an owner can change this">Owner</span>}
+                  <span className="adm-rail-dot" aria-hidden="true" />
+                  {dirty.includes(id) && <span className="sr-only">, has unsaved changes</span>}
+                  {errSecs.has(id) && <span className="sr-only">, has errors</span>}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+      </aside>
 
-      {state?.message && !state.ok && state.errors && (
-        <div role="alert" className="adm-card p-4 text-error">
-          <p className="m-0 font-bold">{state.message}</p>
-          <ul className="m-0 mt-2 list-disc pl-5 text-[13px]">
-            {Object.entries(state.errors).map(([key, message]) => (
-              <li key={key}>{key}: {message}</li>
-            ))}
-          </ul>
+      <SectionCtx value={{ dirty, epochs, discard: discardSection, busy: pending }}>
+      <div key={bodyKey} className="adm-edit-body">
+      <Section id="pricing" title="Pricing" hint="How guests are charged." locked={!can("price")}>
+        <Sub title="How it is priced">
+          <Segmented
+            name="price.unit"
+            label="Pricing model"
+            defaultValue={record.price.unit}
+            disabled={!can("price")}
+            onChange={setUnit}
+            options={[{ value: "per_guest", label: "Per guest" }, { value: "per_charter", label: "Per charter" }, { value: "quote", label: "Quote on request" }]}
+          />
+          <Err>{err("price.unit")}</Err>
+        </Sub>
+        <Sub title={unit === "quote" ? "Price" : unit === "per_charter" ? "Price from, per charter" : "Price from, per guest"}>
+          <Money name="price.from" defaultValue={record.price.from ?? ""} disabled={!can("price")} quote={unit === "quote"} />
+          <Err>{err("price.from")}</Err>
+        </Sub>
+        <p className="m-0 text-[13px] text-ink-700">
+          {unit === "quote" ? "Guests send a request and you reply with a price." : "Guests see the total and book straight away."}
+        </p>
+        {/* Booking mode follows the pricing model: quote exactly when the price is a quote. */}
+        <input type="hidden" name="bookingMode" value={unit === "quote" ? "quote" : "instant"} disabled={!can("bookingMode")} />
+        <Err>{err("bookingMode")}</Err>
+      </Section>
+
+      <Section id="special" title="Special prices" hint="A different base price on certain dates, such as New Year's Eve. The first matching rule wins; packages and extras keep their prices." locked={!can("priceRules")}>
+        <PriceRuleRows rows={record.priceRules} disabled={!can("priceRules")} error={err("priceRules") ?? err("priceRules.from") ?? err("priceRules.to") ?? err("priceRules.value") ?? err("priceRules.label")} quote={unit === "quote"} />
+      </Section>
+
+      <Section id="availability" title="Availability" hint="When guests can book. Visibility is the Live switch at the top of the page." locked={!can("bookingOpensOn")}>
+        <AvailabilityCalendar
+          opens={record.bookingOpensOn ?? ""}
+          closes={record.bookingClosesOn ?? ""}
+          blocked={record.blockedDates}
+          disabledWindow={!can("bookingOpensOn")}
+          disabledBlocked={!can("blockedDates")}
+          errors={{ opens: err("bookingOpensOn"), closes: err("bookingClosesOn"), blocked: err("blockedDates") }}
+        />
+      </Section>
+
+      <Section id="options" title="Booking options" hint="What guests choose when they book." locked={!can("options")}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {sub("options", "options.timeLabel", "Time question", options.timeLabel, { hint: "For example Departure slot." })}
+          {sub("options", "options.guests.label", "Guests question", options.guests.label)}
         </div>
-      )}
+        <Sub title={options.timeLabel || "Times"}>
+          <ChipInput name="options.times" items={options.times} disabled={!can("options")} placeholder="Type a time, press Enter" label="Add a time" />
+          <Err>{err("options.times")}</Err>
+        </Sub>
+        <Sub title="Party size">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-ink-700">From</span>
+            <Stepper name="options.guests.min" label="Minimum guests" defaultValue={options.guests.min} min={1} max={500} disabled={!can("options")} />
+            <span className="text-ink-700">to</span>
+            <Stepper name="options.guests.max" label="Maximum guests" defaultValue={options.guests.max} min={1} max={500} disabled={!can("options")} />
+            <span className="text-ink-700">guests</span>
+          </div>
+          <Err>{err("options.guests.min") ?? err("options.guests.max")}</Err>
+        </Sub>
+        {sub("options", "options.guests.note", "Note under the guest count", options.guests.note ?? "")}
+        <Sub title="Durations">
+          <ChoiceCards group="options.durations" noun="Duration" rows={options.durations ?? []} disabled={!can("options")} error={err("options.durations")} />
+        </Sub>
+        <Sub title="Package">
+          {sub("options", "options.package.label", "Package question", options.package?.label ?? "", { hint: "For example Pass tier. Clear it and remove every choice to drop the package." })}
+          <ChoiceCards group="options.package.choices" noun="Choice" rows={options.package?.choices ?? []} disabled={!can("options")} error={err("options.package.choices")} />
+        </Sub>
+        <Sub title="Extras">
+          <ChoiceCards group="options.extras" noun="Extra" rows={options.extras ?? []} disabled={!can("options")} error={err("options.extras")} />
+        </Sub>
+      </Section>
 
       <Section id="basics" title="Basics" hint="Names and short facts shown on cards and at the top of the page.">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="grid gap-5 sm:grid-cols-2">
           {text("title", "Title")}
           {text("tripType", "Trip type", "The small label above the title, like Private Yachts.")}
@@ -107,6 +398,11 @@ export function ExperienceForm({ record, editable, action }: Props) {
           {text("time", "Time shown on the card")}
           {text("meta", "Card line", "One short line under the card title.")}
           {text("highlight", "Highlight", "The one thing that sells it.")}
+        </div>
+        <aside className="xl:sticky xl:top-4">
+          <p className="m-0 mb-2 text-[13px] font-bold text-ink-700">How guests see it</p>
+          <GuestPreview draft={draft} record={record} />
+        </aside>
         </div>
       </Section>
 
@@ -166,83 +462,41 @@ export function ExperienceForm({ record, editable, action }: Props) {
         {sub("chapter", "chapter.copy", "Paragraph", record.chapter.copy, { area: 3 })}
         {sub("chapter", "chapter.cta", "Button text", record.chapter.cta)}
       </Section>
+      </div>
+      </SectionCtx>
 
-      <Section id="availability" title="Availability" hint={`Owner only${can("enabled") ? "" : ", read-only for your role"}.`}>
-        <Sub title="Visibility">
-          <Switch name="enabled" defaultChecked={record.enabled} disabled={!can("enabled")} on="On: listed and bookable" off="Off: hidden from the site" />
-          <Err>{err("enabled")}</Err>
-        </Sub>
-        <AvailabilityCalendar
-          opens={record.bookingOpensOn ?? ""}
-          closes={record.bookingClosesOn ?? ""}
-          blocked={record.blockedDates}
-          disabledWindow={!can("bookingOpensOn")}
-          disabledBlocked={!can("blockedDates")}
-          errors={{ opens: err("bookingOpensOn"), closes: err("bookingClosesOn"), blocked: err("blockedDates") }}
-        />
-      </Section>
-
-      <Section id="pricing" title="Pricing" hint={`Owner only${can("price") ? "" : ", read-only for your role"}.`}>
-        <Sub title="How it is priced">
-          <Segmented
-            name="price.unit"
-            label="Pricing model"
-            defaultValue={record.price.unit}
-            disabled={!can("price")}
-            onChange={setUnit}
-            options={[{ value: "per_guest", label: "Per guest" }, { value: "per_charter", label: "Per charter" }, { value: "quote", label: "Quote on request" }]}
-          />
-          <Err>{err("price.unit")}</Err>
-        </Sub>
-        <Sub title={unit === "quote" ? "Price" : unit === "per_charter" ? "Price from, per charter" : "Price from, per guest"}>
-          <Money name="price.from" defaultValue={record.price.from ?? ""} disabled={!can("price")} quote={unit === "quote"} />
-          <Err>{err("price.from")}</Err>
-        </Sub>
-        <p className="m-0 text-[13px] text-ink-700">
-          {unit === "quote" ? "Guests send a request and you reply with a price." : "Guests see the total and book straight away."}
+      <div className="adm-savebar" role="region" aria-label="Save changes">
+        <p className="adm-savebar-text" role="status">
+          {pending ? (
+            "Saving…"
+          ) : result && !result.ok ? (
+            <span className="text-error">{result.message ?? "Could not save."}</span>
+          ) : dirty.length ? (
+            <>
+              <span className="adm-dot" aria-hidden="true" />
+              <b className="adm-tnum">{dirty.length}</b> {dirty.length === 1 ? "section" : "sections"} changed: {changedNames}
+            </>
+          ) : saved ? (
+            "All changes saved"
+          ) : (
+            "No changes yet"
+          )}
         </p>
-        {/* Booking mode follows the pricing model: quote exactly when the price is a quote. */}
-        <input type="hidden" name="bookingMode" value={unit === "quote" ? "quote" : "instant"} disabled={!can("bookingMode")} />
-        <Err>{err("bookingMode")}</Err>
-      </Section>
-
-      <Section id="options" title="Booking options" hint={`What guests choose when they book. Owner only${can("options") ? "" : ", read-only for your role"}.`}>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {sub("options", "options.timeLabel", "Time question", options.timeLabel, { hint: "For example Departure slot." })}
-          {sub("options", "options.guests.label", "Guests question", options.guests.label)}
-        </div>
-        <Sub title={options.timeLabel || "Times"}>
-          <ChipInput name="options.times" items={options.times} disabled={!can("options")} placeholder="Type a time, press Enter" label="Add a time" />
-          <Err>{err("options.times")}</Err>
-        </Sub>
-        <Sub title="Party size">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-ink-700">From</span>
-            <Stepper name="options.guests.min" label="Minimum guests" defaultValue={options.guests.min} min={1} max={500} disabled={!can("options")} />
-            <span className="text-ink-700">to</span>
-            <Stepper name="options.guests.max" label="Maximum guests" defaultValue={options.guests.max} min={1} max={500} disabled={!can("options")} />
-            <span className="text-ink-700">guests</span>
-          </div>
-          <Err>{err("options.guests.min") ?? err("options.guests.max")}</Err>
-        </Sub>
-        {sub("options", "options.guests.note", "Note under the guest count", options.guests.note ?? "")}
-        <Sub title="Durations">
-          <ChoiceCards group="options.durations" noun="Duration" rows={options.durations ?? []} disabled={!can("options")} error={err("options.durations")} />
-        </Sub>
-        <Sub title="Package">
-          {sub("options", "options.package.label", "Package question", options.package?.label ?? "", { hint: "For example Pass tier. Clear it and remove every choice to drop the package." })}
-          <ChoiceCards group="options.package.choices" noun="Choice" rows={options.package?.choices ?? []} disabled={!can("options")} error={err("options.package.choices")} />
-        </Sub>
-        <Sub title="Extras">
-          <ChoiceCards group="options.extras" noun="Extra" rows={options.extras ?? []} disabled={!can("options")} error={err("options.extras")} />
-        </Sub>
-      </Section>
-
-      <div className="sticky bottom-0 -mx-4 flex items-center gap-4 border-t border-mist bg-paper-blue/95 px-4 py-3 sm:-mx-8 sm:px-8">
-        <button type="submit" disabled={pending} className="primary-button">
-          {pending ? "Saving…" : "Save changes"}
+        {dirty.length > 0 && (
+          <button type="button" className="ghost-button adm-press" onClick={discard} disabled={pending}>
+            Discard
+          </button>
+        )}
+        <button type="submit" className="primary-button adm-press" data-dirty={dirty.length > 0 || undefined} disabled={pending || dirty.length === 0}>
+          <span key={label} className="adm-swap">
+            {saved && (
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="adm-check">
+                <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+              </svg>
+            )}
+            {label}
+          </span>
         </button>
-        {state?.message && <span role={state.ok ? "status" : "alert"} className={state.ok ? "text-ink-950" : "text-error"}>{state.message}</span>}
       </div>
     </form>
   );

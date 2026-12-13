@@ -92,7 +92,7 @@ Run on `golden-hour-cruise`, then spot-check the other two.
 - **S5** A switched-off experience cannot be booked (see X9).
 
 ### Contact and About
-- **C1** `/contact` form validates and submits as before. The hero image gives no LCP warning.
+- **C1** `/contact` shows Email, Phone and WhatsApp links (mailto:, tel:, wa.me) instead of a form. The hero image gives no LCP warning.
 - **C2** `/about` loads with no console errors.
 
 ## 4. Admin cases

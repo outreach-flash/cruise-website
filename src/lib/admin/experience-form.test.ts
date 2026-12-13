@@ -16,7 +16,7 @@ const record: ExperienceRecord = {
   sortOrder: 2,
   bookingOpensOn: null,
   bookingClosesOn: null,
-  blockedDates: [],
+  blockedDates: [], priceRules: [],
   updatedAt: "2026-12-01T00:00:00.000Z",
 };
 
@@ -118,7 +118,7 @@ describe("validateExperience", () => {
   it("treats an empty price as null only when the unit is quote", () => {
     expect(validateExperience({ ...merged(priceFields("", "quote")), bookingMode: "quote" })).toMatchObject({
       ok: true,
-      data: { price: { from: null, unit: "quote", currency: "USD" } },
+      data: { price: { from: null, unit: "quote", currency: "INR" } },
     });
     expect(validateExperience(merged(priceFields("", "per_guest")))).toMatchObject({
       ok: false,
@@ -166,12 +166,35 @@ describe("validateExperience", () => {
 
 describe("booking mode vs price unit", () => {
   it("requires quote mode exactly when the price unit is quote", () => {
-    const quoteUnitInstant = validateExperience({ ...record, price: { from: null, unit: "quote", currency: "USD" }, bookingMode: "instant" });
+    const quoteUnitInstant = validateExperience({ ...record, price: { from: null, unit: "quote", currency: "INR" }, bookingMode: "instant" });
     expect(quoteUnitInstant).toMatchObject({ ok: false, errors: { bookingMode: expect.stringContaining("quote") } });
     expect(validateExperience({ ...record, bookingMode: "quote" })).toMatchObject({ ok: false, errors: { bookingMode: expect.any(String) } });
-    expect(validateExperience({ ...record, price: { from: null, unit: "quote", currency: "USD" }, bookingMode: "quote" })).toMatchObject({ ok: true });
+    expect(validateExperience({ ...record, price: { from: null, unit: "quote", currency: "INR" }, bookingMode: "quote" })).toMatchObject({ ok: true });
   });
   it("drops duplicate blocked dates, keeping order", () => {
     expect(parseExperienceForm(form([["blockedDates", "2027-01-06\n2027-01-05\n2027-01-06"]])).blockedDates).toEqual(["2027-01-06", "2027-01-05"]);
   });
+});
+
+describe("price rules", () => {
+  const merged = (fields: [string, string][]) => ({ ...record, ...parseExperienceForm(form(fields)) });
+  const row = (kind: string, value: string, from = "2027-12-31", to = "2028-01-01") =>
+    [["priceRules.present", "1"], ["priceRules.id", "new-year"], ["priceRules.label", "New Year"], ["priceRules.from", from], ["priceRules.to", to], ["priceRules.kind", kind], ["priceRules.value", value]] as [string, string][];
+  it("parses rows and keeps a blank row out", () => {
+    const parsed = parseExperienceForm(form([...row("percent", "30"), ["priceRules.id", ""], ["priceRules.label", ""], ["priceRules.from", ""], ["priceRules.to", ""], ["priceRules.kind", "percent"], ["priceRules.value", ""]])).priceRules;
+    expect(parsed).toEqual([{ id: "new-year", label: "New Year", from: "2027-12-31", to: "2028-01-01", kind: "percent", value: 30 }]);
+  });
+  it("an empty list clears the rules", () => {
+    expect(parseExperienceForm(form([["priceRules.present", "1"]])).priceRules).toEqual([]);
+  });
+  it("leaves rules alone when the form never mentions them", () => {
+    expect(parseExperienceForm(form([["title", "x"]])).priceRules).toBeUndefined();
+  });
+  it("rejects an end before the start", () => {
+    expect(validateExperience(merged(row("set", "500", "2028-01-02", "2028-01-01")))).toMatchObject({ ok: false, errors: { "priceRules.to": expect.any(String) } });
+  });
+  it("rejects a percent drop past -90", () => {
+    expect(validateExperience(merged(row("percent", "-95")))).toMatchObject({ ok: false, errors: { "priceRules.value": expect.any(String) } });
+  });
+  it("accepts a valid rule", () => expect(validateExperience(merged(row("set", "500"))).ok).toBe(true));
 });

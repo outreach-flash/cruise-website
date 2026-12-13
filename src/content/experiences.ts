@@ -33,7 +33,7 @@ export const experiences: Experience[] = [
     location: "Port Vell Marina, Barcelona",
     duration: "2–8 hours",
     highlight: "Private charter with skipper and host",
-    price: { from: null, unit: "quote", currency: "USD" },
+    price: { from: null, unit: "quote", currency: "INR" },
     bookingMode: "quote",
     image: images.yacht,
     gallery: [
@@ -105,7 +105,7 @@ export const experiences: Experience[] = [
     location: "Port Vell, Barcelona",
     duration: "2 hours",
     highlight: "Chilled welcome drink on the open deck",
-    price: { from: 65, unit: "per_guest", currency: "USD" },
+    price: { from: 65, unit: "per_guest", currency: "INR" },
     bookingMode: "instant",
     image: images.sunset,
     gallery: [
@@ -162,7 +162,7 @@ export const experiences: Experience[] = [
     location: "Barcelona Marina",
     duration: "3 hours",
     highlight: "Four-course seasonal menu, live acoustic set",
-    price: { from: 95, unit: "per_guest", currency: "USD" },
+    price: { from: 95, unit: "per_guest", currency: "INR" },
     bookingMode: "instant",
     image: images.dinner,
     gallery: [
@@ -223,7 +223,7 @@ export const experiences: Experience[] = [
     location: "Port Olímpic, Barcelona",
     duration: "Entry 21:00–02:00",
     highlight: "Hosted entry and a welcome drink",
-    price: { from: 40, unit: "per_guest", currency: "USD" },
+    price: { from: 40, unit: "per_guest", currency: "INR" },
     bookingMode: "instant",
     image: images.casino,
     gallery: [images.casino, { ...images.dinner, alt: "Lounge bar beside the gaming floor" }],

@@ -1,5 +1,5 @@
-/** Pure range and bucketing maths for the dashboard charts. Dates are UTC `YYYY-MM-DD`, like the timestamps stored. */
-export type BookingEvent = { c: string; s: string; e: string }; // created at (ISO), status, experience slug
+/** Pure range and bucketing maths for the dashboard charts. Dates are India-local `YYYY-MM-DD`; callers pass event times through `localStamp` first. */
+export type BookingEvent = { c: string; s: string; e: string }; // created at (India-local "YYYY-MM-DDTHH:mm"), status, experience slug
 export type RangeKey = "today" | "7d" | "30d" | "12m" | "custom";
 export type Grain = "hour" | "day" | "month";
 export type Range = { from: string; to: string; grain: Grain };

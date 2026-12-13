@@ -22,6 +22,27 @@
       "when": 1797003468386,
       "tag": "0002_flat_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797096481142,
+      "tag": "0003_cynical_ultron",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797102534713,
+      "tag": "0004_price_rules_booking_fields_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797146826007,
+      "tag": "0005_inr_currency",
+      "breakpoints": true
     }
   ]
 }

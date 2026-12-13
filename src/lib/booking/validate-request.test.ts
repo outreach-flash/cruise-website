@@ -11,7 +11,7 @@ const exp: ExperienceRecord = {
   sortOrder: 0,
   bookingOpensOn: null,
   bookingClosesOn: null,
-  blockedDates: ["2027-02-01"],
+  blockedDates: ["2027-02-01"], priceRules: [],
   updatedAt: "2027-01-01",
 };
 const base = {

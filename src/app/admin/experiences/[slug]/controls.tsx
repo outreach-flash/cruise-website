@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import { images } from "@/content/images";
-import type { Choice, ImageAsset } from "@/content/types";
+import type { Choice, ImageAsset, PriceRule } from "@/content/types";
+import { formatDate, todayISO } from "@/lib/booking/format";
 
 /**
  * Editor controls. Each one renders its own friendly UI and mirrors the result into hidden inputs named exactly like
@@ -196,9 +197,9 @@ export function Money({ name, defaultValue, disabled, quote }: { name: string; d
   const [value, setValue] = useState(String(defaultValue));
   return (
     <div className="adm-prefix max-w-[200px]">
-      <span aria-hidden="true">$</span>
+      <span aria-hidden="true">₹</span>
       {/* Read-only instead of disabled in quote mode: a disabled input would drop `price` from the submit entirely. */}
-      <input name={name} type="number" min={0} step="any" inputMode="decimal" aria-label="Price from, in US dollars" value={quote ? "" : value} readOnly={quote} placeholder={quote ? "On request" : "0"} disabled={disabled} onChange={(e) => setValue(e.target.value)} className="field-input" />
+      <input name={name} type="number" min={0} step="any" inputMode="decimal" aria-label="Price from, in rupees" value={quote ? "" : value} readOnly={quote} placeholder={quote ? "On request" : "0"} disabled={disabled} onChange={(e) => setValue(e.target.value)} className="field-input" />
     </div>
   );
 }
@@ -288,7 +289,7 @@ export function ChoiceCards({ group, rows: initial, disabled, noun, error }: { g
           </div>
           <div className="grid content-start justify-items-start gap-2 sm:justify-items-end">
             <div className="adm-prefix w-[140px]">
-              <span aria-hidden="true">$</span>
+              <span aria-hidden="true">₹</span>
               <input name={`${group}.price`} type="number" min={0} step="any" inputMode="decimal" aria-label={`${noun} ${i + 1} price`} placeholder="0" value={r.price ?? ""} disabled={disabled} onChange={(e) => set(r.k, { price: e.target.value === "" ? undefined : Number(e.target.value) })} className="field-input" />
             </div>
             <Segmented name={`${group}.unit`} label={`${noun} ${i + 1} price unit`} options={UNITS} defaultValue={r.unit ?? ""} disabled={disabled} />
@@ -302,6 +303,55 @@ export function ChoiceCards({ group, rows: initial, disabled, noun, error }: { g
   );
 }
 
+const RULE_KINDS = [
+  { value: "percent", label: "Change by %" },
+  { value: "set", label: "Flat price" },
+];
+
+/** Special-date prices: each row is a date range plus a flat base price or a percentage change. */
+export function PriceRuleRows({ rows: initial, disabled, error, quote }: { rows: PriceRule[]; disabled?: boolean; error?: string; quote: boolean }) {
+  const [rows, setRows] = useState(() => initial.map((r) => ({ ...r, k: uid(), keep: r.id, value: String(r.value) })));
+  const set = (k: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r) => (r.k === k ? { ...r, ...patch } : r)));
+  const taken = new Set<string>();
+  const ids = rows.map((r) => {
+    const base = r.keep || slugify(r.label);
+    if (!base) return "";
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    taken.add(id);
+    return id;
+  });
+  return (
+    <div className="grid gap-3">
+      <input type="hidden" name="priceRules.present" value="1" disabled={disabled} />
+      <Err>{error}</Err>
+      {quote && <p className="m-0 text-ink-700">This experience is priced on request, so these rules are ignored.</p>}
+      {rows.map((r, i) => (
+        <div key={r.k} className="grid gap-3 rounded-lg border border-mist bg-paper p-4 sm:grid-cols-2">
+          <input name="priceRules.label" aria-label={`Rule ${i + 1} name`} placeholder="Name, for example New Year's Eve" value={r.label} disabled={disabled} onChange={(e) => set(r.k, { label: e.target.value })} className="field-input font-bold sm:col-span-2" />
+          <label className="grid gap-1 text-[13px] font-bold text-ink-700">
+            From
+            <input name="priceRules.from" type="date" value={r.from} disabled={disabled} onChange={(e) => set(r.k, { from: e.target.value })} className="field-input" />
+          </label>
+          <label className="grid gap-1 text-[13px] font-bold text-ink-700">
+            To (included)
+            <input name="priceRules.to" type="date" value={r.to} min={r.from || undefined} disabled={disabled} onChange={(e) => set(r.k, { to: e.target.value })} className="field-input" />
+          </label>
+          <Segmented name="priceRules.kind" label={`Rule ${i + 1} type`} options={RULE_KINDS} defaultValue={r.kind} disabled={disabled} onChange={(v) => set(r.k, { kind: v as PriceRule["kind"] })} />
+          <div className={r.kind === "set" ? "adm-prefix w-[160px]" : "adm-suffix w-[160px]"}>
+            {r.kind === "set" && <span aria-hidden="true">₹</span>}
+            <input name="priceRules.value" type="number" step="any" inputMode="decimal" aria-label={`Rule ${i + 1} ${r.kind === "set" ? "base price" : "percent change"}`} placeholder={r.kind === "set" ? "0" : "30"} value={r.value} disabled={disabled} onChange={(e) => set(r.k, { value: e.target.value })} className="field-input" />
+            {r.kind === "percent" && <span aria-hidden="true">%</span>}
+          </div>
+          <input type="hidden" name="priceRules.id" value={ids[i]} disabled={disabled} />
+          <button type="button" className="ghost-button justify-self-start sm:col-span-2" disabled={disabled} onClick={() => setRows(rows.filter((x) => x.k !== r.k))}>Remove rule</button>
+        </div>
+      ))}
+      <button type="button" className="ghost-button justify-self-start" disabled={disabled} onClick={() => setRows([...rows, { id: "", label: "", from: "", to: "", kind: "percent", value: "", k: uid(), keep: "" }])}>+ Add special price</button>
+    </div>
+  );
+}
+
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -311,10 +361,10 @@ export function AvailabilityCalendar({ opens, closes, blocked, disabledWindow, d
   const [to, setTo] = useState(closes);
   const [dates, setDates] = useState(() => new Set(blocked));
   const [cursor, setCursor] = useState(() => {
-    const seed = blocked[0] || opens || new Date().toISOString().slice(0, 10);
+    const seed = blocked[0] || opens || todayISO();
     return { y: Number(seed.slice(0, 4)), m: Number(seed.slice(5, 7)) - 1 };
   });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const lead = (new Date(Date.UTC(cursor.y, cursor.m, 1)).getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(cursor.y, cursor.m + 1, 0)).getUTCDate();
   const nav = (d: number) => {
@@ -370,8 +420,8 @@ export function AvailabilityCalendar({ opens, closes, blocked, disabledWindow, d
         <div className="flex flex-wrap gap-2">
           {sorted.map((d) => (
             <span key={d} className="adm-chip">
-              {d}
-              <button type="button" className="adm-icon-btn size-7" aria-label={`Unblock ${d}`} disabled={disabledBlocked} onClick={() => toggle(d)}>×</button>
+              {formatDate(d)}
+              <button type="button" className="adm-icon-btn size-7" aria-label={`Unblock ${formatDate(d)}`} disabled={disabledBlocked} onClick={() => toggle(d)}>×</button>
             </span>
           ))}
         </div>

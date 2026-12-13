@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ContactForm } from "@/components/contact/ContactForm";
 import { Section } from "@/components/layout/Section";
 import { images } from "@/content/images";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Verified contact channels and an enquiry form for The Waterline.",
+  description: "Email, phone and WhatsApp for The Waterline.",
 };
 
 /** Placeholder channels — the operator must supply verified details before launch (PRD §5, §7). */
 const channels = [
-  { label: "Email", value: "hello@thewaterline.example", note: "Replies within one working day" },
-  { label: "Phone", value: "+34 900 000 000", note: "Daily 10:00–20:00 CET" },
-  { label: "WhatsApp", value: "+34 600 000 000", note: "Quick questions & on-the-day changes" },
+  { label: "Email", value: "hello@thewaterline.example", note: "Replies within one working day", href: "mailto:hello@thewaterline.example" },
+  { label: "Phone", value: "+91 22 0000 0000", note: "Daily 10:00–20:00 IST", href: "tel:+912200000000" },
+  { label: "WhatsApp", value: "+91 90000 00000", note: "Quick questions & on-the-day changes", href: "https://wa.me/919000000000" },
   { label: "Office", value: "Moll de la Fusta, Barcelona", note: "By appointment" },
 ];
 
@@ -37,12 +36,26 @@ export default function ContactPage() {
               <em>the team.</em>
             </h1>
             <p className="m-0 max-w-[420px] text-[16px] leading-relaxed text-white/85 max-md:hidden">
-              Questions about an experience, a special occasion or an existing booking — send us a note and keep the receipt.
+              Questions about an experience, a special occasion or an existing booking — message us directly. Mention your booking reference if you have one.
             </p>
           </div>
           {/* Text sits on a solid panel over photography (PRD §6) */}
           <div className="bg-paper p-[clamp(18px,3.5dvh,36px)] text-ink-950">
-            <ContactForm />
+            <p className="eyebrow mb-4 text-ink-700">Message us directly</p>
+            <ul className="m-0 grid list-none gap-4 p-0">
+              {channels.flatMap((c) =>
+                c.href ? (
+                  <li key={c.label}>
+                    <a href={c.href} className="block border-t border-ink-950 pt-3 hover:text-copper-deep focus-visible:text-copper-deep">
+                      <span className="micro block text-ink-700">{c.label}</span>
+                      <span className="block font-display text-[clamp(20px,3dvh,26px)] leading-tight">{c.value}</span>
+                      <span className="block text-[12px] text-ink-700">{c.note}</span>
+                    </a>
+                  </li>
+                ) : [],
+              )}
+            </ul>
+            <p className="micro mb-0 mt-4 text-ink-700">Have a booking? Include your reference, e.g. WL-7K3QX9.</p>
           </div>
         </div>
       </Section>

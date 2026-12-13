@@ -6,7 +6,9 @@ import { Suspense, type ReactNode } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { MobileBookBar } from "@/components/experience/MobileBookBar";
 import { ScreenPlaceholder } from "@/components/layout/Section";
+import { getBookingFields } from "@/lib/data/booking-fields";
 import { getExperience, getExperiences } from "@/lib/data/experiences";
+import { fieldsFor } from "@/lib/booking/custom-fields";
 import { formatFromPrice } from "@/lib/booking/format";
 
 export async function generateStaticParams() {
@@ -36,6 +38,8 @@ export default function ExperiencePage({ params }: PageProps<"/experiences/[slug
 async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
   const experience = await getExperience((await params).slug);
   if (!experience) notFound();
+  // Only what the form renders goes to the browser, not whole database rows.
+  const guestFields = fieldsFor(await getBookingFields(), experience.slug, "customer").map(({ key, label, type, options, required }) => ({ key, label, type, options, required }));
 
   const price = formatFromPrice(experience);
   const isQuote = experience.bookingMode === "quote";
@@ -123,7 +127,7 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
         </article>
 
         <div className="mt-10 lg:sticky lg:top-[calc(var(--header-h)+16px)] lg:mt-0">
-          <BookingFlow experience={experience} />
+          <BookingFlow experience={experience} customFields={guestFields} />
         </div>
       </div>
 

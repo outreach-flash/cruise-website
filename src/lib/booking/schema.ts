@@ -33,21 +33,18 @@ export const bookingRequestSchema = z.object({
   extras: z.array(z.string()).max(MAX_EXTRAS).default([]),
   guests: z.number().int().min(1),
   contact: guestContactSchema,
+  /** Answers to client-defined guest fields; checked against the stored definitions on the server. */
+  custom: z.record(z.string(), z.unknown()).optional(),
   /** Honeypot: real visitors never fill this. */
   website: z.string().optional(),
 });
 export type BookingRequest = Omit<z.infer<typeof bookingRequestSchema>, "website">;
 
-export const enquirySchema = z.object({
-  name,
-  reply: z.string().trim().min(3, "Please give an email or phone number we can reply to."),
-  message: z.string().trim().min(10, "Please write a short message (at least 10 characters)."),
-  reference: z
-    .string()
-    .trim()
-    .regex(/^$|^WL-[A-Z0-9]{6}$/i, "Booking references look like WL-7K3QX9.")
-    .optional(),
-});
+/** What we send and show: phone numbers get the dial code unless the guest typed their own "+..." number. */
+export function reach(c: { method: ContactMethod; value: string; dial: string }): string {
+  const value = c.value.trim();
+  return c.method === "email" || value === "" || value.startsWith("+") ? value : `${c.dial.trim()} ${value}`;
+}
 
 /** Flatten zod issues into { field: message } (first message wins). */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

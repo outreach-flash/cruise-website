@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingRequestSchema, foldUnrenderedErrors, MAX_EXTRAS } from "./schema";
+import { bookingRequestSchema, foldUnrenderedErrors, MAX_EXTRAS, reach } from "./schema";
 
 const rendered = ["date", "time", "durationId", "packageId", "name", "value"];
 
@@ -23,5 +23,18 @@ describe("booking extras limit", () => {
     const extras = Array.from({ length: MAX_EXTRAS }, (_, i) => `e${i}`);
     expect(bookingRequestSchema.safeParse({ ...base, extras }).success).toBe(true);
     expect(bookingRequestSchema.safeParse({ ...base, extras: [...extras, "x"] }).success).toBe(false);
+  });
+});
+
+describe("reach (dial code)", () => {
+  it("prefixes the India code by default and keeps a number the guest typed with its own +code", () => {
+    expect(reach({ method: "phone", value: " 98765 43210 ", dial: "+91" })).toBe("+91 98765 43210");
+    expect(reach({ method: "whatsapp", value: "+44 7700 900123", dial: "+91" })).toBe("+44 7700 900123");
+    expect(reach({ method: "whatsapp", value: "7700 900123", dial: "+44" })).toBe("+44 7700 900123");
+  });
+
+  it("leaves email and empty values alone", () => {
+    expect(reach({ method: "email", value: "a@b.co", dial: "+91" })).toBe("a@b.co");
+    expect(reach({ method: "phone", value: "", dial: "+91" })).toBe("");
   });
 });

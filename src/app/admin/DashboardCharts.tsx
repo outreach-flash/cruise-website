@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { formatDate } from "@/lib/booking/format";
 import { type BookingEvent, type RangeKey, countByBucket, inRange, resolveRange, tally } from "@/lib/admin/booking-stats";
 
 // MUI's emotion styles are client-only here, so the chart code never runs on the server.
@@ -41,7 +42,7 @@ export function DashboardCharts({ events, today, experiences }: DashboardProps) 
             <h2 className="adm-card-title">Booking requests received</h2>
             <p className="m-0 mt-1 text-[13px] text-ink-700" aria-live="polite">
               <strong className="adm-tnum text-[22px] text-ink-950">{series.total}</strong>{" "}
-              {series.total === 1 ? "request" : "requests"} · {range.from === range.to ? range.from : `${range.from} to ${range.to}`}
+              {series.total === 1 ? "request" : "requests"} · {range.from === range.to ? formatDate(range.from) : `${formatDate(range.from)} to ${formatDate(range.to)}`}
             </p>
           </div>
           <div role="group" aria-label="Time range" className="flex flex-wrap gap-1 rounded-lg border border-mist bg-paper p-1">

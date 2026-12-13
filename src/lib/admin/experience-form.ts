@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { images } from "../../content/images";
-import type { Choice, ExperienceOptions, ExperienceRecord, ImageAsset } from "../../content/types";
+import type { Choice, ExperienceOptions, ExperienceRecord, ImageAsset, PriceRule } from "../../content/types";
 import { MAX_EXTRAS } from "../booking/schema";
 
 const TEXT_FIELDS = [
@@ -11,7 +11,7 @@ const LIST_FIELDS = ["highlights", "inclusions", "exclusions", "policies"] as co
 /** Every top-level record key the admin form can edit. */
 export const EXPERIENCE_FORM_FIELDS: readonly string[] = [
   ...TEXT_FIELDS, ...LIST_FIELDS, "chapter", "schedule", "meetingPoint", "image", "gallery",
-  "price", "bookingMode", "options", "enabled", "bookingOpensOn", "bookingClosesOn", "blockedDates",
+  "price", "bookingMode", "options", "enabled", "bookingOpensOn", "bookingClosesOn", "blockedDates", "priceRules",
 ];
 
 export const CHOICE_GROUPS = ["options.durations", "options.extras", "options.package.choices"] as const;
@@ -40,6 +40,14 @@ function choiceRows(form: FormData, group: string): Choice[] {
     if (units[i]) choice.unit = units[i] as Choice["unit"];
     return [choice];
   });
+}
+
+function ruleRows(form: FormData): PriceRule[] {
+  const col = (name: string) => form.getAll(`priceRules.${name}`).map((v) => (typeof v === "string" ? v.trim() : ""));
+  const [ids, labels, froms, tos, kinds, values] = ["id", "label", "from", "to", "kind", "value"].map(col);
+  return ids.flatMap((id, i) =>
+    !id && !labels[i] && !froms[i] && !tos[i] ? [] : [{ id, label: labels[i] ?? "", from: froms[i] ?? "", to: tos[i] ?? "", kind: kinds[i] as PriceRule["kind"], value: num(values[i] ?? "") }],
+  );
 }
 
 function parseOptions(form: FormData): ExperienceOptions {
@@ -97,12 +105,14 @@ export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
     });
   if (form.has("price.from")) {
     const from = str(form, "price.from");
-    out.price = { from: from === "" ? null : Number(from), unit: str(form, "price.unit"), currency: "USD" };
+    out.price = { from: from === "" ? null : Number(from), unit: str(form, "price.unit"), currency: "INR" };
   }
   if (form.has("bookingMode")) out.bookingMode = str(form, "bookingMode");
   if (form.has("options.timeLabel")) out.options = parseOptions(form);
   if (form.has("enabled")) out.enabled = str(form, "enabled") === "true";
   for (const key of ["bookingOpensOn", "bookingClosesOn"]) if (form.has(key)) out[key] = str(form, key) || null;
+  // The marker is always sent by the editor, so removing the last rule still reaches the server as an empty list.
+  if (form.has("priceRules.present")) out.priceRules = ruleRows(form);
   if (form.has("blockedDates")) out.blockedDates = [...new Set(lines(str(form, "blockedDates")))];
   return out as Partial<ExperienceRecord>;
 }
@@ -148,7 +158,7 @@ const experienceSchema = z
       .object({
         from: z.number("Enter a number.").nonnegative().nullable(),
         unit: z.enum(["per_guest", "per_charter", "quote"]),
-        currency: z.literal("USD"),
+        currency: z.literal("INR"),
       })
       .refine((p) => p.from !== null || p.unit === "quote", { path: ["from"], message: "Enter a price, or set the unit to quote." }),
     bookingMode: z.enum(["instant", "quote"]),
@@ -171,6 +181,21 @@ const experienceSchema = z
     bookingOpensOn: isoDate.nullable(),
     bookingClosesOn: isoDate.nullable(),
     blockedDates: z.array(isoDate).max(366),
+    priceRules: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Each rule needs an id."),
+            label: text.max(60),
+            from: isoDate,
+            to: isoDate,
+            kind: z.enum(["set", "percent"]),
+            value: z.number("Enter a number."),
+          })
+          .refine((r) => r.to >= r.from, { path: ["to"], message: "End date must be on or after the start date." })
+          .refine((r) => (r.kind === "set" ? r.value >= 0 : r.value >= -90 && r.value <= 300), { path: ["value"], message: "A flat price is 0 or more; a change is between -90% and 300%." }),
+      )
+      .max(30),
   })
   .refine((r) => (r.bookingMode === "quote") === (r.price.unit === "quote"), {
     path: ["bookingMode"],

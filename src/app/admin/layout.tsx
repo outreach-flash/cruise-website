@@ -33,6 +33,7 @@ async function Sidebar() {
     ...(user.role === "owner"
       ? ([
           { href: "/admin/bookings", label: "Bookings", icon: "bookings" },
+          { href: "/admin/booking-fields", label: "Booking fields", icon: "fields" },
           { href: "/admin/staff", label: "Staff", icon: "staff" },
         ] satisfies NavItem[])
       : []),

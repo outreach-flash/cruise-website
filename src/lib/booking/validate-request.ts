@@ -9,10 +9,6 @@ export type ValidationResult =
 
 export const FORM_ERROR = "We couldn't send your request. Please try again.";
 
-/** ISO date "today" in the departure city's time zone. */
-export function madridToday(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(now);
-}
 
 /** Server-side gate for a booking request: nothing from the client (price, slug, reference) is trusted. */
 export function validateBookingRequest(exp: ExperienceRecord | null, input: unknown, today: string): ValidationResult {

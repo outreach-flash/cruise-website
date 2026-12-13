@@ -37,6 +37,16 @@ export function Badge({ tone, children }: { tone: string; children?: ReactNode }
   );
 }
 
-export const LOADING = <p className="m-0 p-6 text-ink-700">Loading…</p>;
+/** Skeleton Loader: the page's own shapes (KPI strip, then two cards) so nothing jumps when data arrives. aria-busy + text status for assistive tech. */
+export const LOADING = (
+  <div aria-busy="true" role="status">
+    <span className="sr-only">Loading…</span>
+    <div className="adm-skel mb-4 h-[84px]" />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="adm-skel h-[260px]" />
+      <div className="adm-skel h-[260px]" />
+    </div>
+  </div>
+);
 
-export const formatStamp = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+export { formatStamp } from "@/lib/booking/format";

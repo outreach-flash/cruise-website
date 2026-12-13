@@ -10,14 +10,15 @@ import { bookableRange, dateAvailability } from "@/lib/booking/availability";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
 import { priceBooking, type BookingSelection } from "@/lib/booking/pricing";
-import { contactMethods, fieldErrors, foldUnrenderedErrors, guestContactSchema, type ContactMethod } from "@/lib/booking/schema";
+import { showValue, validateCustomValues, type CustomValue, type FieldDef } from "@/lib/booking/custom-fields";
+import { contactMethods, fieldErrors, foldUnrenderedErrors, guestContactSchema, reach, type ContactMethod } from "@/lib/booking/schema";
 
 const STEPS = ["Details", "Your details", "Review"] as const;
 
 const METHOD_LABEL: Record<ContactMethod, { label: string; field: string; type: string; placeholder: string; autoComplete: string }> = {
   email: { label: "Email", field: "Email address", type: "email", placeholder: "alex@example.com", autoComplete: "email" },
-  phone: { label: "Phone", field: "Phone number", type: "tel", placeholder: "+34 600 000 000", autoComplete: "tel" },
-  whatsapp: { label: "WhatsApp", field: "WhatsApp number", type: "tel", placeholder: "+34 600 000 000", autoComplete: "tel" },
+  phone: { label: "Phone", field: "Phone number", type: "tel", placeholder: "98765 43210", autoComplete: "tel-national" },
+  whatsapp: { label: "WhatsApp", field: "WhatsApp number", type: "tel", placeholder: "98765 43210", autoComplete: "tel-national" },
 };
 
 /** "email", "phone", "WhatsApp" — brand names keep their capitals mid-sentence. */
@@ -29,6 +30,8 @@ interface Contact {
   name: string;
   method: ContactMethod;
   value: string;
+  /** Country dial code for phone and WhatsApp; India by default, guests can change it. */
+  dial: string;
   notes: string;
 }
 
@@ -36,6 +39,7 @@ interface State {
   step: number;
   selection: BookingSelection;
   contact: Contact;
+  custom: Record<string, CustomValue>;
   errors: Record<string, string>;
   reference: string | null;
 }
@@ -44,6 +48,7 @@ type Action =
   | { type: "selection"; patch: Partial<BookingSelection> }
   | { type: "toggleExtra"; id: string }
   | { type: "contact"; patch: Partial<Contact> }
+  | { type: "custom"; key: string; value: CustomValue }
   | { type: "step"; step: number }
   | { type: "errors"; errors: Record<string, string> }
   | { type: "submitted"; reference: string }
@@ -83,6 +88,8 @@ function reducer(state: State, action: Action): State {
     }
     case "contact":
       return { ...state, contact: { ...state.contact, ...action.patch }, errors: withoutKeys(state.errors, Object.keys(action.patch)) };
+    case "custom":
+      return { ...state, custom: { ...state.custom, [action.key]: action.value }, errors: withoutKeys(state.errors, [`custom.${action.key}`]) };
     case "step":
       return { ...state, step: action.step, errors: {} };
     case "errors":
@@ -99,7 +106,8 @@ function init(experience: ExperienceRecord): State {
   return {
     step: 0,
     selection: reconcile(base, experience),
-    contact: { name: "", method: "email", value: "", notes: "" },
+    contact: { name: "", method: "email", value: "", dial: "+91", notes: "" },
+    custom: {},
     errors: {},
     reference: null,
   };
@@ -119,7 +127,10 @@ function validateDetails(experience: ExperienceRecord, selection: BookingSelecti
 
 const RENDERED_ERROR_KEYS = ["date", "time", "durationId", "packageId", "name", "value"];
 
-export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
+/** The guest-facing part of a client-defined field; the server re-checks every answer against its own copy. */
+export type GuestField = Pick<FieldDef, "key" | "label" | "type" | "options" | "required">;
+
+export function BookingFlow({ experience, customFields = [] }: { experience: ExperienceRecord; customFields?: GuestField[] }) {
   const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
   const formRef = useRef<HTMLFormElement>(null);
@@ -158,9 +169,10 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
       return;
     }
     if (state.step === 1) {
-      const parsed = guestContactSchema.safeParse(state.contact);
-      if (!parsed.success) {
-        const errors = fieldErrors(parsed.error);
+      const parsed = guestContactSchema.safeParse({ ...state.contact, value: reach(state.contact) });
+      const custom = validateCustomValues(asDefs(customFields), state.custom);
+      if (!parsed.success || Object.keys(custom.errors).length) {
+        const errors = { ...(parsed.success ? {} : fieldErrors(parsed.error)), ...prefixed(custom.errors) };
         dispatch({ type: "errors", errors });
         focusFirstError(errors);
         return;
@@ -180,13 +192,14 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
     startTransition(async () => {
       const result = await submitBooking(experience.slug, {
         ...state.selection,
-        contact: { ...state.contact, notes: state.contact.notes || undefined },
+        contact: { name: state.contact.name, method: state.contact.method, value: reach(state.contact), notes: state.contact.notes || undefined },
+        custom: validateCustomValues(asDefs(customFields), state.custom).values,
         ...(typeof website === "string" && website ? { website } : {}),
       });
       if (result.ok) return dispatch({ type: "submitted", reference: result.reference });
-      const errors = foldUnrenderedErrors(result.errors, RENDERED_ERROR_KEYS);
+      const errors = foldUnrenderedErrors(result.errors, [...RENDERED_ERROR_KEYS, ...customFields.map((f) => `custom.${f.key}`)]);
       const key = Object.keys(errors).find((k) => k !== "form");
-      if (key) dispatch({ type: "step", step: ["name", "value", "notes", "method"].includes(key) ? 1 : 0 });
+      if (key) dispatch({ type: "step", step: ["name", "value", "notes", "method"].includes(key) || key.startsWith("custom.") ? 1 : 0 });
       dispatch({ type: "errors", errors });
       if (key) focusFirstError(errors);
       else requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus());
@@ -247,8 +260,8 @@ export function BookingFlow({ experience }: { experience: ExperienceRecord }) {
                   </div>
                 </>
               )}
-              {state.step === 1 && <StepContact state={state} dispatch={dispatch} />}
-              {state.step === 2 && <StepReview experience={experience} state={state} />}
+              {state.step === 1 && <StepContact state={state} dispatch={dispatch} fields={customFields} />}
+              {state.step === 2 && <StepReview experience={experience} state={state} customFields={customFields} />}
             </div>
 
             {state.step === 2 && (
@@ -422,7 +435,7 @@ function StepDetails({ experience, state, dispatch, minDate }: StepProps & { exp
   );
 }
 
-function StepContact({ state, dispatch }: StepProps) {
+function StepContact({ state, dispatch, fields }: StepProps & { fields: GuestField[] }) {
   const { contact, errors } = state;
   const method = METHOD_LABEL[contact.method];
   const set = (patch: Partial<Contact>) => dispatch({ type: "contact", patch });
@@ -449,16 +462,30 @@ function StepContact({ state, dispatch }: StepProps) {
         onChange={(value) => set({ method: value as ContactMethod })}
       />
       <Field label={method.field} htmlFor="book-contact" error={errors.value}>
-        <input
-          id="book-contact"
-          name="value"
-          type={method.type}
-          autoComplete={method.autoComplete}
-          placeholder={method.placeholder}
-          value={contact.value}
-          onChange={(e) => set({ value: e.target.value })}
-          className="field-input"
-        />
+        <div className="flex gap-2">
+          {contact.method !== "email" && (
+            <input
+              name="dial"
+              type="tel"
+              aria-label="Country code"
+              autoComplete="tel-country-code"
+              maxLength={5}
+              value={contact.dial}
+              onChange={(e) => set({ dial: e.target.value })}
+              className="field-input w-[76px] shrink-0"
+            />
+          )}
+          <input
+            id="book-contact"
+            name="value"
+            type={method.type}
+            autoComplete={method.autoComplete}
+            placeholder={method.placeholder}
+            value={contact.value}
+            onChange={(e) => set({ value: e.target.value })}
+            className="field-input min-w-0 flex-1"
+          />
+        </div>
       </Field>
       <Field label="Anything we should know?" htmlFor="book-notes" optional>
         <textarea
@@ -471,11 +498,14 @@ function StepContact({ state, dispatch }: StepProps) {
           className="field-input resize-y"
         />
       </Field>
+      {fields.map((f) => (
+        <CustomField key={f.key} field={f} value={state.custom[f.key]} error={errors[`custom.${f.key}`]} onChange={(value) => dispatch({ type: "custom", key: f.key, value })} />
+      ))}
     </div>
   );
 }
 
-function StepReview({ experience, state }: { experience: ExperienceRecord; state: State }) {
+function StepReview({ experience, state, customFields }: { experience: ExperienceRecord; state: State; customFields: GuestField[] }) {
   const isQuote = experience.bookingMode === "quote";
   return (
     <div className="grid gap-[clamp(14px,2.8dvh,28px)]">
@@ -490,7 +520,7 @@ function StepReview({ experience, state }: { experience: ExperienceRecord; state
       />
       <div className="grid gap-6">
         <dl className="m-0 text-[13px]">
-          {reviewRows(experience, state).map(([term, detail]) => (
+          {reviewRows(experience, state, customFields).map(([term, detail]) => (
             <div key={term} className="flex justify-between gap-5 border-b border-mist py-2">
               <dt className="text-ink-700">{term}</dt>
               <dd className="m-0 text-right">{detail}</dd>
@@ -506,7 +536,7 @@ function StepReview({ experience, state }: { experience: ExperienceRecord; state
   );
 }
 
-function reviewRows(experience: ExperienceRecord, state: State): [string, string][] {
+function reviewRows(experience: ExperienceRecord, state: State, customFields: GuestField[]): [string, string][] {
   const { options } = experience;
   const { selection, contact } = state;
   const rows: [string, string][] = [
@@ -521,11 +551,51 @@ function reviewRows(experience: ExperienceRecord, state: State): [string, string
   rows.push([options.guests.label, pluralGuests(selection.guests)]);
   const extras = selection.extras.map((id) => options.extras?.find((e) => e.id === id)?.label).filter(Boolean);
   if (extras.length) rows.push(["Extras", extras.join(", ")]);
-  rows.push(["Name", contact.name], [METHOD_LABEL[contact.method].label, contact.value]);
+  rows.push(["Name", contact.name], [METHOD_LABEL[contact.method].label, reach(contact)]);
+  const answers = validateCustomValues(asDefs(customFields), state.custom).values;
+  for (const f of customFields) if (f.key in answers) rows.push([f.label, showValue(answers[f.key], f.type)]);
   return rows;
 }
 
 /* ───────────────────────────── Pieces ───────────────────────────── */
+
+const asDefs = (fields: GuestField[]): FieldDef[] => fields.map((f) => ({ ...f, filledBy: "customer", enabled: true, experiences: [] }));
+const prefixed = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([k, v]) => [`custom.${k}`, v]));
+
+/** One client-defined question, rendered by its answer type. */
+function CustomField({ field, value, error, onChange }: { field: GuestField; value: CustomValue | undefined; error?: string; onChange: (v: CustomValue) => void }) {
+  const id = `book-custom-${field.key}`;
+  const name = `custom.${field.key}`;
+  const optional = !field.required;
+  if (field.type === "yesno") {
+    return (
+      <Field label={field.label} htmlFor={id} error={error} optional={optional}>
+        <label className="flex items-center gap-2 text-[14px]">
+          <input id={id} name={name} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} /> Yes
+        </label>
+      </Field>
+    );
+  }
+  return (
+    <Field label={field.label} htmlFor={id} error={error} optional={optional}>
+      {field.type === "longtext" ? (
+        <textarea id={id} name={name} rows={2} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className="field-input resize-y" />
+      ) : field.type === "choice" ? (
+        <select id={id} name={name} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className="field-input">
+          <option value="">Choose…</option>
+          {field.options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input id={id} name={name} type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"} step={field.type === "number" ? "any" : undefined} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className="field-input" />
+      )}
+    </Field>
+  );
+}
+
 
 function StepTitle({ title, emphasis, note }: { title: string; emphasis: string; note?: string }) {
   return (
@@ -651,8 +721,8 @@ function Confirmation({
       <p className="mb-2 max-w-[56ch] text-[14px] text-ink-700">
         {experience.title} · {formatDate(selection.date)} · {selection.time} · {pluralGuests(selection.guests)}.{" "}
         {isQuote
-          ? `The operator will reply by ${channelName(contact.method)} at ${contact.value} with your quote.`
-          : `We'll confirm by ${channelName(contact.method)} at ${contact.value}.`}
+          ? `The operator will reply by ${channelName(contact.method)} at ${reach(contact)} with your quote.`
+          : `We'll confirm by ${channelName(contact.method)} at ${reach(contact)}.`}
       </p>
       <p className="micro mb-6 text-ink-700">Concept demonstration — no request was transmitted or stored.</p>
       <div className="no-print flex flex-wrap items-center gap-x-6 gap-y-2">

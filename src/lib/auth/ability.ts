@@ -3,7 +3,7 @@ import { permittedFieldsOf } from "@casl/ability/extra";
 import type { StaffUser } from "./dal";
 
 export type Action = "read" | "update" | "manage";
-export type Subject = "Experience" | "Booking" | "User" | "all";
+export type Subject = "Experience" | "Booking" | "BookingField" | "User" | "all";
 export type AppAbility = MongoAbility<[Action, Subject]>;
 
 // `options` (choice labels and prices together) is owner-only: editors cannot edit choices this round.

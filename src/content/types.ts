@@ -10,7 +10,7 @@ export type PriceUnit = "per_guest" | "per_charter" | "quote";
 /** instant = pay & confirm online; quote = operator prices it first (PRD decision, Phase 1). */
 export type BookingMode = "instant" | "quote";
 
-export type Currency = "USD";
+export type Currency = "INR";
 
 export interface ImageAsset {
   src: string;
@@ -79,6 +79,16 @@ export interface Experience {
   placeholder: boolean;
 }
 
+/** A date range with its own base price: "set" replaces it with `value`, "percent" changes it by `value` percent. */
+export interface PriceRule {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+  kind: "set" | "percent";
+  value: number;
+}
+
 /** An experience as stored in D1: content plus admin-controlled availability. */
 export type ExperienceRecord = Experience & {
   enabled: boolean;
@@ -86,5 +96,6 @@ export type ExperienceRecord = Experience & {
   bookingOpensOn: string | null;
   bookingClosesOn: string | null;
   blockedDates: string[];
+  priceRules: PriceRule[];
   updatedAt: string;
 };

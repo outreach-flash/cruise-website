@@ -1,4 +1,4 @@
-import type { Experience } from "@/content/types";
+import type { Experience, PriceRule } from "@/content/types";
 import { formatMoney, pluralGuests } from "./format";
 
 export interface BookingSelection {
@@ -26,7 +26,12 @@ export type PriceSummary =
  * Phase 1: the server recomputes this from CMS data before creating any order —
  * the client figure is never trusted.
  */
-export function priceBooking(experience: Experience, selection: BookingSelection): PriceSummary {
+/** First rule covering `date` (list order wins), or undefined. */
+export function ruleFor(rules: PriceRule[] | undefined, date: string): PriceRule | undefined {
+  return rules?.find((r) => r.from <= date && date <= r.to);
+}
+
+export function priceBooking(experience: Experience & { priceRules?: PriceRule[] }, selection: BookingSelection): PriceSummary {
   const { options, price } = experience;
   const guests = Math.max(0, selection.guests);
   const lines: PriceLine[] = [];
@@ -48,9 +53,13 @@ export function priceBooking(experience: Experience, selection: BookingSelection
 
   const multiplierFor = (unit: "per_guest" | "per_booking" | undefined) => (unit === "per_booking" ? 1 : guests);
 
+  // A special-date rule changes the base price only; packages and extras keep their own prices.
+  const rule = ruleFor(experience.priceRules, selection.date);
+  const base = !rule ? price.from : rule.kind === "set" ? rule.value : Math.round(price.from * (1 + rule.value / 100));
   lines.push({
-    label: price.unit === "per_guest" ? `${pluralGuests(guests)} × ${formatMoney(price.from, price.currency)}` : "Charter",
-    amount: price.unit === "per_guest" ? price.from * guests : price.from,
+    label: price.unit === "per_guest" ? `${pluralGuests(guests)} × ${formatMoney(base, price.currency)}` : "Charter",
+    ...(rule && { detail: rule.label }),
+    amount: price.unit === "per_guest" ? base * guests : base,
   });
 
   const pkg = options.package?.choices.find((c) => c.id === selection.packageId);
@@ -74,11 +83,4 @@ export function priceBooking(experience: Experience, selection: BookingSelection
 
   const total = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
   return { kind: "priced", lines, total, currency: price.currency };
-}
-
-/** One-line summary used by the compact mobile bar and the home planner. */
-export function summarizePrice(experience: Experience, selection: BookingSelection): string {
-  const summary = priceBooking(experience, selection);
-  if (summary.kind === "quote") return "Quote requested";
-  return formatMoney(summary.total, summary.currency);
 }
