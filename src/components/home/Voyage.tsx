@@ -8,8 +8,13 @@ import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
 import type { Experience } from "@/content/types";
+import { resolveChapterTimes } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
+// Video timestamp (seconds) at which each chapter is on screen. Edit these.
+const VIDEO_CHAPTER_TIMES = [0, 8, 16, 24] as const;
+// Known asset duration; used to resolve chapter times before metadata loads.
+const VIDEO_FALLBACK_DURATION = 30;
 const VIGNETTE =
   "bg-[linear-gradient(90deg,rgba(6,22,30,.88),rgba(6,22,30,.44)_44%,rgba(6,22,30,.06)_75%),linear-gradient(0deg,rgba(6,22,30,.68),transparent_42%,rgba(6,22,30,.36))] max-md:bg-[linear-gradient(0deg,rgba(6,22,30,.9)_0%,rgba(6,22,30,.4)_62%,rgba(6,22,30,.25))]";
 
@@ -22,6 +27,7 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
   const count = experiences.length;
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const trigger = useRef<ScrollTriggerType | null>(null);
   const [active, setActive] = useState(0);
   const scrollTo = useScrollTo();
@@ -31,12 +37,24 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const chapters = gsap.utils.toArray<HTMLElement>("[data-chapter]", stage.current);
-        const media = gsap.utils.toArray<HTMLElement>("[data-chapter-media]", stage.current);
 
         gsap.set(chapters[0], { autoAlpha: 1, y: 0 });
         gsap.set(chapters.slice(1), { autoAlpha: 0, y: 30 });
-        gsap.set(media[0], { opacity: 1, scale: 1.03 });
-        gsap.set(media.slice(1), { opacity: 0, scale: 1.08 });
+
+        const video = videoRef.current;
+        if (!video) return;
+        const chapterTimes = resolveChapterTimes(
+          VIDEO_CHAPTER_TIMES,
+          count,
+          Number.isFinite(video.duration) && video.duration > 0 ? video.duration : VIDEO_FALLBACK_DURATION,
+        );
+        video.addEventListener(
+          "loadedmetadata",
+          () => {
+            video.currentTime = chapterTimes[0];
+          },
+          { once: true },
+        );
 
         const timeline = gsap.timeline({
           defaults: { ease: "none" },
@@ -52,8 +70,12 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
         });
         for (let i = 1; i < count; i += 1) {
           timeline
-            .to(media[i - 1], { opacity: 0, scale: 1.015, duration: 0.8 }, i)
-            .to(media[i], { opacity: 1, scale: 1.025, duration: 0.8 }, i)
+            .fromTo(
+              video,
+              { currentTime: chapterTimes[i - 1] },
+              { currentTime: chapterTimes[i], duration: 1, ease: "power2.inOut", immediateRender: false },
+              i - 1,
+            )
             .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
             .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
         }
@@ -79,18 +101,16 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
       {/* Animated, pinned stage */}
       <div ref={stage} className="relative h-dvh overflow-hidden motion-reduce:hidden">
         <div className="absolute inset-0" aria-hidden="true">
-          {experiences.map((experience, index) => (
-            <div key={experience.slug} data-chapter-media className={clsx("absolute inset-0", index > 0 && "opacity-0")}>
-              <Image
-                src={experience.image.src}
-                alt=""
-                fill
-                sizes="100vw"
-                className="object-cover max-md:object-[60%_center]"
-                style={{ objectPosition: experience.image.position }}
-              />
-            </div>
-          ))}
+          <video
+            ref={videoRef}
+            src="/videos/cruise-animation.mp4"
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            tabIndex={-1}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
           <div className={clsx("absolute inset-0", VIGNETTE)} />
         </div>
 
