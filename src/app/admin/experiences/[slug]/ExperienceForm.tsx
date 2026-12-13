@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Field } from "@/components/forms/Field";
 import { images } from "@/content/images";
@@ -140,7 +140,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   const hydrated = useHydrated();
   // A saved or discarded form remounts its body: the controls keep their own state, so a fresh key is the reset.
   const bodyKey = `${record.updatedAt}:${epoch}`;
-  const errSecs = errorSections(result?.errors);
+  const errSecs = useMemo(() => errorSections(result?.errors), [result]);
   const can = (field: string) => editable.includes(field);
   const err = (name: string) => result?.errors?.[name];
   const { options } = record;
@@ -259,15 +259,21 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const key = Object.keys(result?.errors ?? {})[0];
-    const field = key ? formRef.current?.querySelector<HTMLElement>(`[name="${key}"]`) : undefined;
+    const el = key ? formRef.current?.querySelector<HTMLElement>(`[name="${key}"]`) : undefined;
+    // List and composite controls mirror their value into a hidden input, which cannot take focus:
+    // land on the first editable control in the same section instead.
+    const field =
+      el instanceof HTMLInputElement && el.type === "hidden"
+        ? el.closest("section")?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), textarea:not([disabled])")
+        : el;
     if (field) {
       field.focus({ preventScroll: true });
       field.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
       return;
     }
-    const first = SECTION_IDS.find((id) => errorSections(result?.errors).has(id));
+    const first = SECTION_IDS.find((id) => errSecs.has(id));
     if (first) document.getElementById(first)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-  }, [result]);
+  }, [errSecs, result]);
 
   // Leaving with unsaved edits asks first; Ctrl/Cmd+S saves.
   useEffect(() => {
