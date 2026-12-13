@@ -226,7 +226,11 @@ export const experiences: Experience[] = [
     price: { from: 40, unit: "per_guest", currency: "INR" },
     bookingMode: "instant",
     image: images.casino,
-    gallery: [images.casino, { ...images.dinner, alt: "Lounge bar beside the gaming floor" }],
+    gallery: [
+      images.casino,
+      { ...images.dinner, alt: "Lounge bar beside the gaming floor" },
+      { ...images.sunset, alt: "Evening skyline from the casino terrace" },
+    ],
     overview:
       "Trade open water for an intimate gaming room. Hosted entry, a welcome drink and your choice of gaming pass—arranged before you arrive.",
     highlights: ["Skip-the-queue hosted entry", "Welcome drink at the bar", "Choice of gaming pass"],

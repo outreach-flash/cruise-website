@@ -25,11 +25,14 @@ npm run dev
 Automated checks first (all must pass before manual testing):
 
 ```
+npx next typegen        # once, on a clean checkout: generates .next/types for PageProps/LayoutProps
 npx tsc --noEmit
 npm run lint
-npx vitest run          # expect 57 passing tests
+npx vitest run          # expect 125 passing tests
 npm run build
 ```
+
+> `tsc` alone fails on a fresh clone with `Cannot find name 'PageProps'`: the global route types are generated into `.next/types` by `next dev`, `next build` or `next typegen`, and neither has run yet. Typegen (or one dev-server start) fixes it.
 
 First owner: open `/admin/setup`, enter token `local-setup-token`, name, email, password (12+ characters). Then sign in at `/admin/login`. Create an Editor in `/admin/staff` for the role tests. Use a private window for the editor session.
 
@@ -117,7 +120,7 @@ Run on `golden-hour-cruise`, then spot-check the other two.
 - **X2** The editor has sections: Basics, Story, Included, Schedule, Meeting point, Photos, Home page story, Availability, Pricing, Booking options. The section links at the top jump to each.
 - **X3** Controls behave as intended: on/off switch; pricing model selector (per guest / per booking / quote); `$` price box; item lists with add (Enter), reorder, delete; schedule timeline; departure-time chips; party-size steppers; duration, package and extras cards; main-photo and gallery pickers; date inputs plus a month calendar where clicking a day blocks or unblocks it.
 - **X4** Switching to the quote pricing model makes the price read-only and the public page shows "Request a quote".
-- **X5** Save with no changes shows "Saved." and changes nothing in the database.
+- **X5** Save with no changes: the Save button is disabled while nothing is dirty, and a forced save reports "No changes to save." The database row (including `updated_at`) is untouched.
 - **X6** Change the price, save, then check the public page and the booking total use the new price.
 - **X7** Save with invalid data (empty name, negative price) shows field errors, saves nothing, and moves focus to the first error.
 - **X8** The Save bar stays visible at the bottom of the screen on a long form.

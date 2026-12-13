@@ -130,6 +130,13 @@ describe("validateExperience", () => {
     });
   });
 
+  it("rejects a negative price", () => {
+    expect(validateExperience(merged(priceFields("-10", "per_guest")))).toMatchObject({
+      ok: false,
+      errors: { "price.from": expect.any(String) },
+    });
+  });
+
   it("rejects images that are not in the library", () => {
     const bad = { ...record, gallery: [{ ...images.yacht, src: "https://evil.example/x.jpg" }] };
     expect(validateExperience(bad)).toMatchObject({ ok: false, errors: { gallery: expect.any(String) } });

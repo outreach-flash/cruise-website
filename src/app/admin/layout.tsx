@@ -17,9 +17,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       <Suspense fallback={null}>
         <Sidebar />
       </Suspense>
-      <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+      {/* Not a second <main>: SiteChrome already renders <main id="main">, and the skip link targets that one. */}
+      <div className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-[1180px]">{children}</div>
-      </main>
+      </div>
     </div>
   );
 }

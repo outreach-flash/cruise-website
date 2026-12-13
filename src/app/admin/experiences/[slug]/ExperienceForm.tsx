@@ -6,6 +6,7 @@ import { Field } from "@/components/forms/Field";
 import { images } from "@/content/images";
 import type { ExperienceRecord, ImageAsset } from "@/content/types";
 import { formatFromPrice } from "@/lib/booking/format";
+import { useHydrated } from "@/lib/useHydrated";
 import { useToast } from "../../Toast";
 import type { UpdateState } from "./actions";
 import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, PriceRuleRows, ScheduleEditor, Segmented, Stepper } from "./controls";
@@ -135,6 +136,8 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const baseline = useRef(new Map<string, string>());
   const toast = useToast();
+  // Save is a client handler (no progressive enhancement), so it cannot run until hydration finishes.
+  const hydrated = useHydrated();
   // A saved or discarded form remounts its body: the controls keep their own state, so a fresh key is the reset.
   const bodyKey = `${record.updatedAt}:${epoch}`;
   const errSecs = errorSections(result?.errors);
@@ -249,13 +252,20 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
     return () => io.disconnect();
   }, [bodyKey]);
 
-  // Flag sections with errors, and bring the first one into view when a save is rejected.
+  // Flag sections with errors, and when a save is rejected bring the first error field into view and focus it.
   useEffect(() => {
     formRef.current?.querySelectorAll("section[id]").forEach((sec) => sec.toggleAttribute("data-error", errSecs.has(sec.id)));
   });
   useEffect(() => {
-    const first = SECTION_IDS.find((id) => errorSections(result?.errors).has(id));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const key = Object.keys(result?.errors ?? {})[0];
+    const field = key ? formRef.current?.querySelector<HTMLElement>(`[name="${key}"]`) : undefined;
+    if (field) {
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      return;
+    }
+    const first = SECTION_IDS.find((id) => errorSections(result?.errors).has(id));
     if (first) document.getElementById(first)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }, [result]);
 
@@ -280,6 +290,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   return (
     <form
       ref={formRef}
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         submit(e.currentTarget);
@@ -487,7 +498,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
             Discard
           </button>
         )}
-        <button type="submit" className="primary-button adm-press" data-dirty={dirty.length > 0 || undefined} disabled={pending || dirty.length === 0}>
+        <button type="submit" className="primary-button adm-press" data-dirty={dirty.length > 0 || undefined} disabled={pending || dirty.length === 0 || !hydrated}>
           <span key={label} className="adm-swap">
             {saved && (
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="adm-check">

@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/forms/Field";
 import { authClient } from "@/lib/auth/client";
+import { useHydrated } from "@/lib/useHydrated";
 
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // onSubmit is a client handler: it cannot run before hydration, so hold the button disabled until then.
+  const hydrated = useHydrated();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,7 +41,7 @@ export function LoginForm() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={pending} className="primary-button mt-2 w-full">
+      <button type="submit" disabled={pending || !hydrated} className="primary-button mt-2 w-full">
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
