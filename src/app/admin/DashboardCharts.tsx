@@ -2,13 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { formatDate } from "@/lib/booking/format";
+import { Card } from "./components";
 import { type BookingEvent, type RangeKey, countByBucket, inRange, resolveRange, tally } from "@/lib/admin/booking-stats";
 
 // MUI's emotion styles are client-only here, so the chart code never runs on the server.
 const Charts = dynamic(() => import("./DashboardChartsMui"), {
   ssr: false,
-  loading: () => <div className="h-[300px] animate-pulse rounded-lg bg-paper" aria-hidden="true" />,
+  loading: () => <Skeleton className="h-[300px] w-full rounded-2xl" />,
 });
 
 const RANGES: { key: RangeKey; label: string }[] = [
@@ -36,40 +39,37 @@ export function DashboardCharts({ events, today, experiences }: DashboardProps) 
 
   return (
     <div className="grid gap-4">
-      <div className="adm-card">
-        <div className="adm-card-head flex-wrap">
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
           <div>
-            <h2 className="adm-card-title">Booking requests received</h2>
-            <p className="m-0 mt-1 text-[13px] text-ink-700" aria-live="polite">
-              <strong className="adm-tnum text-[22px] text-ink-950">{series.total}</strong>{" "}
+            <h2 className="m-0 text-headline-semibold text-text-primary">Booking requests received</h2>
+            <p className="m-0 mt-1 text-caption-1-medium text-text-secondary" aria-live="polite">
+              <strong className="me-1 text-title-2-medium text-text-primary tabular-nums">{series.total}</strong>
               {series.total === 1 ? "request" : "requests"} · {range.from === range.to ? formatDate(range.from) : `${formatDate(range.from)} to ${formatDate(range.to)}`}
             </p>
           </div>
-          <div role="group" aria-label="Time range" className="flex flex-wrap gap-1 rounded-lg border border-mist bg-paper p-1">
+          <SegmentedControl
+            aria-label="Time range"
+            selectedKeys={[key]}
+            onSelectionChange={(keys) => {
+              const k = [...keys][0];
+              if (k) setKey(k as RangeKey);
+            }}
+            className="max-w-full flex-wrap"
+          >
             {RANGES.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => setKey(r.key)}
-                aria-pressed={key === r.key}
-                className="min-h-8 rounded-md px-3 text-[13px] font-bold text-ink-700 transition-colors hover:text-ink-950 aria-pressed:bg-white aria-pressed:text-ink-950 aria-pressed:shadow-sm"
-              >
-                {r.label}
-              </button>
+              <SegmentedControlItem key={r.key} id={r.key}>{r.label}</SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
-        <div className="adm-card-body">
+        <div className="p-5">
           <Charts view="time" range={range} series={series} custom={key === "custom" ? custom : null} onCustom={setCustom} today={today} />
         </div>
-      </div>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2 className="adm-card-title">By experience</h2>
-          </div>
-          <div className="adm-card-body">
+        <Card title="By experience">
+          <div className="p-5">
             {hits.length === 0 ? (
               <Empty />
             ) : (
@@ -80,12 +80,9 @@ export function DashboardCharts({ events, today, experiences }: DashboardProps) 
               />
             )}
           </div>
-        </div>
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2 className="adm-card-title">By status</h2>
-          </div>
-          <div className="adm-card-body">
+        </Card>
+        <Card title="By status">
+          <div className="p-5">
             {hits.length === 0 ? (
               <Empty />
             ) : (
@@ -96,10 +93,10 @@ export function DashboardCharts({ events, today, experiences }: DashboardProps) 
               />
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
 }
 
-const Empty = () => <p className="m-0 grid h-[200px] place-items-center text-ink-700">No requests in this period.</p>;
+const Empty = () => <p className="m-0 grid h-[200px] place-items-center text-body-regular text-text-secondary">No requests in this period.</p>;

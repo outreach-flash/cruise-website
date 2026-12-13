@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Field } from "@/components/forms/Field";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
 import { authClient } from "@/lib/auth/client";
 import { useHydrated } from "@/lib/useHydrated";
 
@@ -30,20 +31,16 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <Field label="Email" htmlFor="login-email">
-        <input id="login-email" name="email" type="email" autoComplete="username" required className="field-input" />
-      </Field>
-      <Field label="Password" htmlFor="login-password">
-        <input id="login-password" name="password" type="password" autoComplete="current-password" required className="field-input" />
-      </Field>
+      <Input label="Email" name="email" type="email" autoComplete="username" isRequired />
+      <Input label="Password" name="password" type="password" autoComplete="current-password" isRequired />
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-error">
+        <p role="alert" className="m-0 text-caption-1-medium text-text-error-primary">
           {error}
         </p>
       )}
-      <button type="submit" disabled={pending || !hydrated} className="primary-button mt-2 w-full">
+      <Button type="submit" disabled={pending || !hydrated} className="mt-2 w-full">
         {pending ? "Signing in…" : "Sign in"}
-      </button>
+      </Button>
     </form>
   );
 }

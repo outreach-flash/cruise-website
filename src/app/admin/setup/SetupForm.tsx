@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field } from "@/components/forms/Field";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { setupOwner } from "./actions";
 
@@ -9,35 +10,27 @@ export function SetupForm() {
   const [state, action, pending] = useActionState(setupOwner, undefined);
   return (
     <form action={action} className="grid gap-5">
-      <Field label="Name" htmlFor="setup-name">
-        <input id="setup-name" name="name" autoComplete="name" required maxLength={100} className="field-input" />
-      </Field>
-      <Field label="Email" htmlFor="setup-email">
-        <input id="setup-email" name="email" type="email" autoComplete="email" required className="field-input" />
-      </Field>
-      <Field label="Password" htmlFor="setup-password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
-        <input
-          id="setup-password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          maxLength={128}
-          className="field-input"
-        />
-      </Field>
-      <Field label="Setup token" htmlFor="setup-token">
-        <input id="setup-token" name="token" type="password" autoComplete="off" required className="field-input" />
-      </Field>
+      <Input label="Name" name="name" autoComplete="name" isRequired maxLength={100} />
+      <Input label="Email" name="email" type="email" autoComplete="email" isRequired />
+      <Input
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        isRequired
+        minLength={MIN_PASSWORD_LENGTH}
+        maxLength={128}
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+      />
+      <Input label="Setup token" name="token" type="password" autoComplete="off" isRequired />
       {state?.error && (
-        <p role="alert" className="m-0 text-[13px] text-error">
+        <p role="alert" className="m-0 text-caption-1-medium text-text-error-primary">
           {state.error}
         </p>
       )}
-      <button type="submit" disabled={pending} className="primary-button mt-2 w-full">
+      <Button type="submit" disabled={pending} className="mt-2 w-full">
         {pending ? "Creating…" : "Create owner"}
-      </button>
+      </Button>
     </form>
   );
 }

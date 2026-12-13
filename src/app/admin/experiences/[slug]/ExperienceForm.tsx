@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
-import { Field } from "@/components/forms/Field";
 import { images } from "@/content/images";
 import type { ExperienceRecord, ImageAsset } from "@/content/types";
 import { formatFromPrice } from "@/lib/booking/format";
 import { useHydrated } from "@/lib/useHydrated";
-import { useToast } from "../../Toast";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Textarea } from "@/components/base/textarea/textarea";
+import { toast } from "@/components/base/toast/toast";
 import type { UpdateState } from "./actions";
 import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, PriceRuleRows, ScheduleEditor, Segmented, Stepper } from "./controls";
 
@@ -68,16 +70,16 @@ function Section({ id, title, hint, locked, children }: { id: string; title: str
     <section id={id} className="adm-card grid scroll-mt-6 content-start gap-5 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="m-0 flex items-center gap-2 text-[17px]">
+          <h2 className="m-0 flex items-center gap-2 text-headline-semibold text-text-primary">
             {title}
             {locked && <span className="adm-lock">Owner only</span>}
           </h2>
-          <p className="m-0 mt-1 text-ink-700">{hint}</p>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>
         </div>
         {dirty.includes(id) && (
-          <button type="button" className="ghost-button adm-press adm-reveal flex-none" onClick={() => discard(id)} disabled={busy}>
+          <Button variant="secondary" size="small" className="adm-reveal flex-none" onClick={() => discard(id)} disabled={busy}>
             Discard changes
-          </button>
+          </Button>
         )}
       </div>
       <div key={epochs[id] ?? 0} className="grid content-start gap-5">
@@ -89,7 +91,7 @@ function Section({ id, title, hint, locked, children }: { id: string; title: str
 
 const Sub = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="grid content-start gap-2">
-    <h3 className="m-0 text-[14px]">{title}</h3>
+    <h3 className="m-0 text-body-medium text-text-primary">{title}</h3>
     {children}
   </div>
 );
@@ -135,7 +137,6 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   }));
   const formRef = useRef<HTMLFormElement>(null);
   const baseline = useRef(new Map<string, string>());
-  const toast = useToast();
   // Save is a client handler (no progressive enhancement), so it cannot run until hydration finishes.
   const hydrated = useHydrated();
   // A saved or discarded form remounts its body: the controls keep their own state, so a fresh key is the reset.
@@ -147,25 +148,15 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   const [unit, setUnit] = useState<string>(record.price.unit);
 
   // Controls for fields the user may not update are disabled, so the browser never submits them.
-  const text = (name: keyof ExperienceRecord & string, label: string, hint?: string) => (
-    <Field label={label} htmlFor={`f-${name}`} error={err(name)} hint={hint}>
-      <input id={`f-${name}`} name={name} defaultValue={String(record[name])} disabled={!can(name)} className="field-input" />
-    </Field>
-  );
-  const area = (name: keyof ExperienceRecord & string, label: string, rows: number, hint?: string) => (
-    <Field label={label} htmlFor={`f-${name}`} error={err(name)} hint={hint}>
-      <textarea id={`f-${name}`} name={name} rows={rows} defaultValue={String(record[name])} disabled={!can(name)} className="field-input" />
-    </Field>
-  );
-  const sub = (field: string, name: string, label: string, value: string | number, extra: { hint?: string; area?: number } = {}) => (
-    <Field label={label} htmlFor={`f-${name}`} error={err(name)} hint={extra.hint}>
-      {extra.area ? (
-        <textarea id={`f-${name}`} name={name} rows={extra.area} defaultValue={value} disabled={!can(field)} className="field-input" />
-      ) : (
-        <input id={`f-${name}`} name={name} defaultValue={value} disabled={!can(field)} className="field-input" />
-      )}
-    </Field>
-  );
+  // BoardUI fields render a plain named <input>/<textarea>, so the dirty tracker and FormData see them unchanged.
+  const field = (name: string, label: string, value: string | number, editable: boolean, o: { hint?: string; rows?: number } = {}) => {
+    const shared = { name, label, defaultValue: String(value), isDisabled: !editable, isInvalid: !!err(name), hint: err(name) ?? o.hint };
+    return o.rows ? <Textarea {...shared} rows={o.rows} /> : <Input {...shared} />;
+  };
+  const text = (name: keyof ExperienceRecord & string, label: string, hint?: string) => field(name, label, String(record[name]), can(name), { hint });
+  const area = (name: keyof ExperienceRecord & string, label: string, rows: number, hint?: string) => field(name, label, String(record[name]), can(name), { hint, rows });
+  const sub = (f: string, name: string, label: string, value: string | number, extra: { hint?: string; area?: number } = {}) =>
+    field(name, label, value, can(f), { hint: extra.hint, rows: extra.area });
   const photoErr = err("image") ?? err("image.alt");
 
   const lockedIds = new Set<string>([
@@ -188,7 +179,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
     startSave(async () => {
       const r = await undo(previous);
       setResult(undefined);
-      toast({ message: r?.ok ? "Reverted." : (r?.message ?? "Could not undo."), tone: r?.ok ? undefined : "error" });
+      if (r?.ok) toast.success("Reverted."); else toast.error(r?.message ?? "Could not undo.");
     });
   const submit = (form: HTMLFormElement) => {
     if (!dirty.length) return;
@@ -198,7 +189,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
       setResult(r);
       if (r?.ok && r.changed?.length) {
         const n = r.changed.length;
-        toast({ message: `Saved ${n} ${n === 1 ? "field" : "fields"}.`, actionLabel: "Undo", onAction: () => revert(r.previous ?? {}) });
+        toast.success(`Saved ${n} ${n === 1 ? "field" : "fields"}.`, { actions: [{ label: "Undo", onClick: () => revert(r.previous ?? {}) }] });
       }
     });
   };
@@ -349,7 +340,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
           <Money name="price.from" defaultValue={record.price.from ?? ""} disabled={!can("price")} quote={unit === "quote"} />
           <Err>{err("price.from")}</Err>
         </Sub>
-        <p className="m-0 text-[13px] text-ink-700">
+        <p className="m-0 text-caption-1-medium text-text-secondary">
           {unit === "quote" ? "Guests send a request and you reply with a price." : "Guests see the total and book straight away."}
         </p>
         {/* Booking mode follows the pricing model: quote exactly when the price is a quote. */}
@@ -383,11 +374,11 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
         </Sub>
         <Sub title="Party size">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-ink-700">From</span>
+            <span className="text-body-regular text-text-secondary">From</span>
             <Stepper name="options.guests.min" label="Minimum guests" defaultValue={options.guests.min} min={1} max={500} disabled={!can("options")} />
-            <span className="text-ink-700">to</span>
+            <span className="text-body-regular text-text-secondary">to</span>
             <Stepper name="options.guests.max" label="Maximum guests" defaultValue={options.guests.max} min={1} max={500} disabled={!can("options")} />
-            <span className="text-ink-700">guests</span>
+            <span className="text-body-regular text-text-secondary">guests</span>
           </div>
           <Err>{err("options.guests.min") ?? err("options.guests.max")}</Err>
         </Sub>
@@ -417,7 +408,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
           {text("highlight", "Highlight", "The one thing that sells it.")}
         </div>
         <aside className="xl:sticky xl:top-4">
-          <p className="m-0 mb-2 text-[13px] font-bold text-ink-700">How guests see it</p>
+          <p className="m-0 mb-2 text-caption-1-semibold text-text-secondary">How guests see it</p>
           <GuestPreview draft={draft} record={record} />
         </aside>
         </div>
@@ -487,7 +478,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
           {pending ? (
             "Saving…"
           ) : result && !result.ok ? (
-            <span className="text-error">{result.message ?? "Could not save."}</span>
+            <span className="text-text-error-primary">{result.message ?? "Could not save."}</span>
           ) : dirty.length ? (
             <>
               <span className="adm-dot" aria-hidden="true" />
@@ -500,11 +491,11 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
           )}
         </p>
         {dirty.length > 0 && (
-          <button type="button" className="ghost-button adm-press" onClick={discard} disabled={pending}>
+          <Button variant="secondary" onClick={discard} disabled={pending}>
             Discard
-          </button>
+          </Button>
         )}
-        <button type="submit" className="primary-button adm-press" data-dirty={dirty.length > 0 || undefined} disabled={pending || dirty.length === 0 || !hydrated}>
+        <Button type="submit" variant={dirty.length > 0 ? "primary" : "secondary"} disabled={pending || dirty.length === 0 || !hydrated}>
           <span key={label} className="adm-swap">
             {saved && (
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="adm-check">
@@ -513,7 +504,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
             )}
             {label}
           </span>
-        </button>
+        </Button>
       </div>
     </form>
   );

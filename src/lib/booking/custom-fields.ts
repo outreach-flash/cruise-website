@@ -3,6 +3,15 @@ import { formatDate } from "./format";
 /** Client-defined booking questions: which ones apply, and checking the answers. Pure, so server actions and tests share it. */
 export const FIELD_TYPES = ["text", "longtext", "number", "yesno", "choice", "date"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
+
+export const FIELD_TYPE_LABELS = [
+  ["text", "Short text"],
+  ["longtext", "Long text"],
+  ["number", "Number"],
+  ["yesno", "Yes / no"],
+  ["choice", "Choice of options"],
+  ["date", "Date"],
+] as const;
 export type CustomValue = string | number | boolean;
 
 export interface FieldDef {

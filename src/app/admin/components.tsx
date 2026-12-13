@@ -1,23 +1,26 @@
 import type { ReactNode } from "react";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="m-0 text-[26px] leading-tight">{title}</h1>
-        {description && <p className="m-0 mt-1 max-w-[60ch] text-ink-700">{description}</p>}
+        <h1 className="m-0 text-title-1-medium text-text-primary">{title}</h1>
+        {description && <p className="m-0 mt-1 max-w-[60ch] text-body-regular text-text-secondary">{description}</p>}
       </div>
       {actions}
     </div>
   );
 }
 
-export function Card({ title, aside, children, className = "" }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, aside, children, className }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`adm-card ${className}`}>
+    <section className={cx("adm-card rounded-3xl border border-border-button-default bg-background-primary-default", className)}>
       {title && (
-        <header className="adm-card-head">
-          <h2 className="adm-card-title">{title}</h2>
+        <header className="adm-card-head flex items-baseline justify-between gap-3 px-5 pt-4">
+          <h2 className="adm-card-title m-0 text-headline-semibold text-text-primary">{title}</h2>
           {aside}
         </header>
       )}
@@ -26,25 +29,35 @@ export function Card({ title, aside, children, className = "" }: { title?: strin
   );
 }
 
-const TONE_LABEL: Record<string, string> = { on: "On", off: "Off" };
+const TONE: Record<string, { color: ChipColor; label?: string }> = {
+  new: { color: "orange" },
+  contacted: { color: "blue" },
+  confirmed: { color: "lime" },
+  cancelled: { color: "gray" },
+  on: { color: "lime", label: "On" },
+  off: { color: "gray", label: "Off" },
+  owner: { color: "orange" },
+  editor: { color: "blue" },
+};
 
-/** Status, role or on/off as a tinted pill. The text always says it; colour only reinforces. */
+/** Status, role or on/off as a tinted chip. The text always says it; colour only reinforces. */
 export function Badge({ tone, children }: { tone: string; children?: ReactNode }) {
+  const t = TONE[tone] ?? { color: "neutral" as const };
   return (
-    <span className="adm-badge" data-tone={tone}>
-      {children ?? TONE_LABEL[tone] ?? tone}
-    </span>
+    <Chip variant="caption" color={t.color} className="capitalize">
+      {children ?? t.label ?? tone}
+    </Chip>
   );
 }
 
-/** Skeleton Loader: the page's own shapes (KPI strip, then two cards) so nothing jumps when data arrives. aria-busy + text status for assistive tech. */
+/** The page's own shapes (KPI strip, then two cards) so nothing jumps when data arrives. */
 export const LOADING = (
   <div aria-busy="true" role="status">
     <span className="sr-only">Loading…</span>
-    <div className="adm-skel mb-4 h-[84px]" />
+    <Skeleton className="mb-4 h-[84px] w-full rounded-3xl" />
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="adm-skel h-[260px]" />
-      <div className="adm-skel h-[260px]" />
+      <Skeleton className="h-[260px] w-full rounded-3xl" />
+      <Skeleton className="h-[260px] w-full rounded-3xl" />
     </div>
   </div>
 );

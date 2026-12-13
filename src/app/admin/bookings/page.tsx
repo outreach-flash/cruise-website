@@ -14,23 +14,19 @@ import { getExperiences } from "@/lib/data/experiences";
 import { ActionForm } from "../ActionForm";
 import { Badge, Card, LOADING, PageHeader } from "../components";
 import { setBookingStatus } from "./actions";
+import { InboxPager, InboxToolbar, StatusTabs } from "./InboxControls";
+import { StatusSelect } from "./StatusSelect";
 
 export const metadata: Metadata = { title: "Bookings" };
 
 const PAGE = 20;
 type Status = (typeof BOOKING_STATUSES)[number];
-const SORT_LABEL: Record<Sort, string> = { received: "Received", trip: "Trip date", guests: "Guests", name: "Name" };
-
-function FilterField({ label, id, wide, children }: { label: string; id: string; wide?: boolean; children: React.ReactNode }) {
-  return (
-    <div className={wide ? "grid min-w-0 gap-1 sm:col-span-2" : "grid min-w-0 gap-1"}>
-      <label htmlFor={id} className="text-[12px] font-bold text-ink-700">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
+const SORTS: { key: Sort; label: string; desc: string; asc: string }[] = [
+  { key: "received", label: "Received", desc: "Newest first", asc: "Oldest first" },
+  { key: "trip", label: "Trip date", desc: "Latest first", asc: "Soonest first" },
+  { key: "guests", label: "Guests", desc: "Most first", asc: "Fewest first" },
+  { key: "name", label: "Name", desc: "Z to A", asc: "A to Z" },
+];
 
 const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -91,116 +87,56 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
       .offset((page - 1) * PAGE),
     getExperiences({ includeDisabled: true }),
   ]);
-  const hasNext = rows.length > PAGE;
   const list = rows.slice(0, PAGE);
   const selectedRef = ref || list[0]?.reference;
   const [sel] = selectedRef ? await db.select().from(bookings).where(eq(bookings.reference, selectedRef)).limit(1) : [];
   const titles = new Map(experiences.map((x) => [x.slug, x.title]));
   const counts = new Map(tallies.map((t) => [t.s, t.n]));
   const total = tallies.reduce((n, t) => n + t.n, 0);
+  const shown = status ? (counts.get(status) ?? 0) : total;
   const now = new Date().getTime();
 
   return (
     <div className="adm-reveal grid gap-4">
+      <StatusTabs
+        selected={status ?? "all"}
+        tabs={[undefined, ...BOOKING_STATUSES].map((s) => ({
+          key: s ?? "all",
+          label: s ? s[0].toUpperCase() + s.slice(1) : "All",
+          count: s ? (counts.get(s as Status) ?? 0) : total,
+          href: href({ status: s, page: undefined, ref: undefined }),
+        }))}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filter by status" className="adm-tabs">
-          {[undefined, ...BOOKING_STATUSES].map((s) => (
-            <Link key={s ?? "all"} href={href({ status: s, page: undefined, ref: undefined })} className="adm-tab" aria-current={s === status ? "page" : undefined}>
-              {s ? s[0].toUpperCase() + s.slice(1) : "All"}
-              <span className="adm-tab-count adm-tnum">{s ? (counts.get(s as Status) ?? 0) : total}</span>
-            </Link>
-          ))}
-        </nav>
-        <p className="m-0 text-[13px] text-ink-700 adm-tnum" role="status">
-          {total} {total === 1 ? "request" : "requests"}
+        <InboxToolbar
+          filters={{
+            status, q, exp, method: query.method, tripFrom: query.tripFrom, tripTo: query.tripTo, recFrom: query.recFrom, recTo: query.recTo,
+            gmin: query.guestsMin?.toString(), gmax: query.guestsMax?.toString(), sort, dir,
+          }}
+          active={filters}
+          clearHref={filters > 0 || q || query.sort ? (status ? `/admin/bookings?status=${status}` : "/admin/bookings") : undefined}
+          experiences={experiences.map((x) => ({ slug: x.slug, title: x.title }))}
+          methods={[...contactMethods]}
+          sorts={SORTS}
+        />
+        <p className="m-0 text-caption-1-medium text-text-secondary tabular-nums" role="status">
+          {shown} {shown === 1 ? "request" : "requests"}
           {filters > 0 && ` · ${filters} ${filters === 1 ? "filter" : "filters"} on`}
         </p>
       </div>
 
-      <form action="/admin/bookings" role="search" aria-label="Search, filter and sort bookings" className="adm-card grid gap-3 p-4">
-        {status && <input type="hidden" name="status" value={status} />}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FilterField label="Search" id="q">
-            <input id="q" name="q" defaultValue={q} placeholder="Name, reference or contact" className="field-input" />
-          </FilterField>
-          <FilterField label="Experience" id="exp">
-            <select id="exp" name="exp" defaultValue={exp} className="field-input">
-              <option value="">All experiences</option>
-              {experiences.map((x) => (
-                <option key={x.slug} value={x.slug}>
-                  {x.title}
-                </option>
-              ))}
-            </select>
-          </FilterField>
-          <FilterField label="Contact method" id="method">
-            <select id="method" name="method" defaultValue={query.method ?? ""} className="field-input">
-              <option value="">Any</option>
-              {contactMethods.map((m) => (
-                <option key={m} value={m}>
-                  {m[0].toUpperCase() + m.slice(1)}
-                </option>
-              ))}
-            </select>
-          </FilterField>
-          <FilterField label="Guests" id="gmin">
-            <span className="grid grid-cols-2 gap-2 [&>input]:min-w-0">
-              <input id="gmin" name="gmin" type="number" min={0} inputMode="numeric" defaultValue={query.guestsMin} placeholder="Min" aria-label="Minimum guests" className="field-input" />
-              <input name="gmax" type="number" min={0} inputMode="numeric" defaultValue={query.guestsMax} placeholder="Max" aria-label="Maximum guests" className="field-input min-w-0" />
-            </span>
-          </FilterField>
-          <FilterField label="Trip date" id="tripFrom" wide>
-            <span className="grid grid-cols-2 gap-2 [&>input]:min-w-0">
-              <input id="tripFrom" name="tripFrom" type="date" defaultValue={query.tripFrom} aria-label="Trip from" className="field-input" />
-              <input name="tripTo" type="date" defaultValue={query.tripTo} aria-label="Trip to" className="field-input min-w-0" />
-            </span>
-          </FilterField>
-          <FilterField label="Received" id="recFrom" wide>
-            <span className="grid grid-cols-2 gap-2 [&>input]:min-w-0">
-              <input id="recFrom" name="recFrom" type="date" defaultValue={query.recFrom} aria-label="Received from" className="field-input" />
-              <input name="recTo" type="date" defaultValue={query.recTo} aria-label="Received to" className="field-input min-w-0" />
-            </span>
-          </FilterField>
-          <FilterField label="Sort by" id="sort">
-            <select id="sort" name="sort" defaultValue={sort} className="field-input">
-              {(Object.entries(SORT_LABEL) as [Sort, string][]).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </FilterField>
-          <FilterField label="Order" id="dir">
-            <select id="dir" name="dir" defaultValue={dir} className="field-input">
-              <option value="desc">{sort === "name" ? "Z to A" : sort === "trip" ? "Latest first" : sort === "guests" ? "Most first" : "Newest first"}</option>
-              <option value="asc">{sort === "name" ? "A to Z" : sort === "trip" ? "Soonest first" : sort === "guests" ? "Fewest first" : "Oldest first"}</option>
-            </select>
-          </FilterField>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button className="primary-button adm-press" type="submit">
-            Apply
-          </button>
-          {(filters > 0 || q || query.sort) && (
-            <Link href={status ? `/admin/bookings?status=${status}` : "/admin/bookings"} className="ghost-button adm-press">
-              Clear all
-            </Link>
-          )}
-        </div>
-      </form>
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           {list.length === 0 ? (
-            <p className="m-0 p-6 text-ink-700">{q || status || filters ? "No requests match these filters." : "No booking requests yet. They appear here as soon as someone books."}</p>
+            <p className="m-0 p-6 text-body-regular text-text-secondary">{q || status || filters ? "No requests match these filters." : "No booking requests yet. They appear here as soon as someone books."}</p>
           ) : (
             <ul className="adm-queue">
               {list.map((b, i) => (
                 <li key={b.reference} className="adm-rise" style={rise(i)}>
                   <Link href={href({ ref: b.reference })} className="adm-row adm-press" data-selected={b.reference === sel?.reference}>
                     <span className="min-w-0">
-                      <span className="block truncate font-bold">{b.name}</span>
-                      <span className="block truncate text-[13px] text-ink-700">
+                      <span className="block truncate text-body-medium text-text-primary">{b.name}</span>
+                      <span className="block truncate text-caption-1-medium text-text-secondary">
                         {titles.get(b.slug) ?? b.slug} · {formatDate(b.date)} · {b.guests} guests
                       </span>
                     </span>
@@ -217,25 +153,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
               ))}
             </ul>
           )}
-          {(page > 1 || hasNext) && (
-            <div className="flex items-center justify-between border-t border-[var(--adm-line)] px-4 py-3">
-              {page > 1 ? (
-                <Link className="text-link" href={href({ page: page > 2 ? String(page - 1) : undefined, ref: undefined })}>
-                  ← Newer
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="adm-tnum text-[13px] text-ink-700">Page {page}</span>
-              {hasNext ? (
-                <Link className="text-link" href={href({ page: String(page + 1), ref: undefined })}>
-                  Older →
-                </Link>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
+          <InboxPager page={page} totalPages={Math.max(page, Math.ceil(shown / PAGE))} base={href({ page: undefined, ref: undefined })} />
         </Card>
 
         <div className="lg:sticky lg:top-4" key={sel?.reference}>
@@ -243,7 +161,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
             <Card
               title={sel.reference}
               aside={
-                <Link href={`/admin/bookings/${sel.reference}`} className="text-link">
+                <Link href={`/admin/bookings/${sel.reference}`} className="text-body-medium text-accent-600 hover:text-accent-700">
                   Full details
                 </Link>
               }
@@ -261,31 +179,20 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
                   ] as const
                 ).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-ink-700">{k}</dt>
-                    <dd className="m-0 whitespace-pre-wrap break-words">{v}</dd>
+                    <dt className="text-body-regular text-text-secondary">{k}</dt>
+                    <dd className="m-0 whitespace-pre-wrap break-words text-body-regular text-text-primary">{v}</dd>
                   </div>
                 ))}
               </dl>
-              <div className="adm-card-body border-t border-[var(--adm-line)] pt-4">
+              <div className="adm-card-body border-t border-separator-border pt-4">
                 <ActionForm action={setBookingStatus.bind(null, sel.reference)} submit="Save status" className="flex flex-wrap items-end gap-3">
-                  <div className="grid gap-1">
-                    <label className="field-label" htmlFor="status">
-                      Move this request to
-                    </label>
-                    <select id="status" name="status" defaultValue={sel.status} className="field-input">
-                      {BOOKING_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s[0].toUpperCase() + s.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <StatusSelect defaultValue={sel.status} options={BOOKING_STATUSES} />
                 </ActionForm>
               </div>
             </Card>
           ) : (
             <Card>
-              <p className="m-0 p-6 text-ink-700">Select a request to read it here.</p>
+              <p className="m-0 p-6 text-body-regular text-text-secondary">Select a request to read it here.</p>
             </Card>
           )}
         </div>

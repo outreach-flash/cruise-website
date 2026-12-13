@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, type ReactNode } from "react";
+import { Button } from "@/components/base/buttons/button";
 import { useHydrated } from "@/lib/useHydrated";
 
 export type ActionState = { ok: boolean; message: string } | undefined;
@@ -29,11 +30,11 @@ export function ActionForm({ action, submit, children, className = "flex flex-wr
       className={className}
     >
       {children}
-      <button type="submit" disabled={pending || !hydrated} className="ghost-button">
+      <Button type="submit" variant="secondary" disabled={pending || !hydrated}>
         {pending ? "Saving…" : submit}
-      </button>
+      </Button>
       {state && (
-        <p role={state.ok ? "status" : "alert"} className={state.ok ? "m-0 text-[13px]" : "m-0 text-[13px] text-error"}>
+        <p role={state.ok ? "status" : "alert"} className={state.ok ? "m-0 text-caption-1-medium text-text-secondary" : "m-0 text-caption-1-medium text-text-error-primary"}>
           {state.message}
         </p>
       )}

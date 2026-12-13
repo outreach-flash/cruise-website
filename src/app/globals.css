@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
+@import "../styles/globals.css";
 
 /* ------------------------------------------------------------------
    The Waterline design tokens (ported 1:1 from app/src/styles.css)

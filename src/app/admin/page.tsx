@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, asc, count, eq, gte, lte, ne } from "drizzle-orm";
@@ -13,7 +13,8 @@ import { formatDate } from "@/lib/booking/format";
 import { getExperiences } from "@/lib/data/experiences";
 import { Badge, Card, LOADING, PageHeader } from "./components";
 import { DashboardCharts } from "./DashboardCharts";
-import { RollNumber } from "./RollNumber";
+import { HealthCard } from "./HealthCard";
+import { Kpis } from "./Kpis";
 import { localStamp, todayISO } from "@/lib/booking/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -28,29 +29,6 @@ export default function AdminHome() {
 
 const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** One number, its meaning, and (optionally) where to go. Only the awaiting-reply KPI takes the accent colour. */
-function Kpi({ label, value, suffix, hint, href, accent }: { label: string; value: number; suffix?: string; hint: ReactNode; href?: string; accent?: boolean }) {
-  const body = (
-    <>
-      <p className="m-0 text-[13px] font-bold text-ink-700">{label}</p>
-      <p className="adm-kpi-value m-0 mt-1">
-        <RollNumber value={value} />
-        {suffix && <span className="text-[16px] font-bold text-ink-700">{suffix}</span>}
-      </p>
-      <p className="m-0 mt-1 text-[13px] text-ink-700">{hint}</p>
-    </>
-  );
-  return href ? (
-    <Link href={href} className="adm-kpi adm-press focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper-deep" data-accent={accent}>
-      {body}
-    </Link>
-  ) : (
-    <div className="adm-kpi" data-accent={accent}>
-      {body}
-    </div>
-  );
-}
-
 async function Dashboard() {
   const user = await requireStaff();
   const canSeeBookings = defineAbilityFor(user).can("read", "Booking");
@@ -60,40 +38,18 @@ async function Dashboard() {
   const live = experiences.filter((x) => x.enabled).length;
   const flagged = experiences.map((x) => ({ x, warnings: experienceWarnings(x, today) })).filter((f) => f.warnings.length > 0);
 
-  const health = (
-    <Card title="Experience health" aside={flagged.length > 0 ? <Badge tone="warn">{flagged.length} to check</Badge> : undefined}>
-      {flagged.length === 0 ? (
-        <p className="m-0 p-5 text-ink-700">All {experiences.length} experiences are live and bookable.</p>
-      ) : (
-        <ul className="adm-queue">
-          {flagged.map(({ x, warnings }, i) => (
-            <li key={x.slug} className="adm-rise" style={rise(i)}>
-              <Link href={`/admin/experiences/${x.slug}`} className="adm-row adm-press items-start">
-                <span className="min-w-0">
-                  <span className="block truncate font-bold">{x.title}</span>
-                  {warnings.map((w) => (
-                    <span key={w} className="adm-warn">
-                      {w}
-                    </span>
-                  ))}
-                </span>
-                <span className="adm-age">Fix</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
+  const health = <HealthCard items={flagged.map(({ x, warnings }) => ({ slug: x.slug, title: x.title, warnings }))} total={experiences.length} />;
 
   if (!canSeeBookings) {
     return (
       <div className="adm-reveal">
         <PageHeader title="Dashboard" description={`Welcome, ${user.name}. You can edit experience wording and photos.`} />
-        <div className="adm-kpis mb-4">
-          <Kpi label="Experiences live" value={live} suffix={` of ${experiences.length}`} hint="Shown on the public site" href="/admin/experiences" />
-          <Kpi label="Need a look" value={flagged.length} hint={flagged.length ? "See the list below" : "Nothing to check"} />
-        </div>
+        <Kpis
+          items={[
+            { icon: "live", label: "Experiences live", value: live, suffix: ` of ${experiences.length}`, caption: "Shown on the public site", delta: live === experiences.length ? "All" : `${experiences.length - live} off`, deltaColor: live === experiences.length ? "lime" : "neutral", href: "/admin/experiences" },
+            { icon: "check", label: "Need a look", value: flagged.length, caption: flagged.length ? "See the list below" : "Nothing to check", delta: flagged.length ? "Check" : "OK", deltaColor: flagged.length ? "neutral" : "lime", tone: "orange" },
+          ]}
+        />
         {health}
       </div>
     );
@@ -130,30 +86,26 @@ async function Dashboard() {
     <div className="adm-reveal">
       <PageHeader title="Dashboard" description="What needs a reply, what is coming up, and how requests are trending." />
 
-      <div className="adm-kpis mb-4">
-        <Kpi
-          label="Awaiting reply"
-          value={waitingCount}
-          hint={oldest ? `Oldest has waited ${oldest.label}` : "Nothing waiting"}
-          href="/admin/bookings?status=new"
-          accent
-        />
-        <Kpi label="Last 7 days" value={thisWeek} hint={change === null ? "No requests the week before" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}% vs the 7 days before`} />
-        <Kpi label="Trips in 7 days" value={trips.length} suffix={trips.length === 6 ? "+" : undefined} hint={trips[0] ? `Next: ${formatDate(trips[0].date)}` : "None scheduled"} />
-        <Kpi label="Experiences live" value={live} suffix={` of ${experiences.length}`} hint={flagged.length ? `${flagged.length} to check below` : "All healthy"} href="/admin/experiences" />
-      </div>
+      <Kpis
+        items={[
+          { icon: "inbox", label: "Awaiting reply", value: waitingCount, caption: oldest ? `Oldest waited ${oldest.label}` : "Nothing waiting", delta: oldest?.stale ? "Late" : waitingCount ? "Reply" : "Clear", deltaColor: oldest?.stale ? "rose" : waitingCount ? "neutral" : "lime", tone: "orange", href: "/admin/bookings?status=new" },
+          { icon: "trend", label: "Last 7 days", value: thisWeek, caption: "vs the 7 days before", delta: change === null ? "New" : `${Math.abs(change)}%`, deltaColor: change === null || change === 0 ? "neutral" : change > 0 ? "lime" : "rose", trend: change === null || change === 0 ? undefined : change > 0 ? "up" : "down", tone: "sky" },
+          { icon: "trips", label: "Trips in 7 days", value: trips.length, suffix: trips.length === 6 ? "+" : undefined, caption: trips[0] ? `Next: ${formatDate(trips[0].date)}` : "None scheduled", delta: trips.length ? "Booked" : "None", deltaColor: "neutral", tone: "emerald" },
+          { icon: "live", label: "Experiences live", value: live, suffix: ` of ${experiences.length}`, caption: flagged.length ? `${flagged.length} to check below` : "All healthy", delta: flagged.length ? "Check" : "OK", deltaColor: flagged.length ? "neutral" : "lime", tone: "blue", href: "/admin/experiences" },
+        ]}
+      />
 
       <div className="mb-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card
           title="Needs a reply"
           aside={
-            <Link href="/admin/bookings?status=new" className="text-link">
+            <Link href="/admin/bookings?status=new" className="text-body-medium text-accent-600 hover:text-accent-700">
               Open inbox
             </Link>
           }
         >
           {queue.length === 0 ? (
-            <p className="m-0 p-5 text-ink-700">All caught up. New requests appear here the moment someone books.</p>
+            <p className="m-0 p-5 text-body-regular text-text-secondary">All caught up. New requests appear here the moment someone books.</p>
           ) : (
             <ul className="adm-queue">
               {queue.map((b, i) => {
@@ -162,8 +114,8 @@ async function Dashboard() {
                   <li key={b.reference} className="adm-rise" style={rise(i)}>
                     <Link href={`/admin/bookings/${b.reference}`} className="adm-row adm-press">
                       <span className="min-w-0">
-                        <span className="block truncate font-bold">{b.name}</span>
-                        <span className="block truncate text-[13px] text-ink-700">
+                        <span className="block truncate text-body-medium text-text-primary">{b.name}</span>
+                        <span className="block truncate text-caption-1-medium text-text-secondary">
                           {titles.get(b.slug) ?? b.slug} · {formatDate(b.date)} · {b.guests} guests
                         </span>
                       </span>
@@ -180,15 +132,15 @@ async function Dashboard() {
 
         <Card title="Next 7 days">
           {trips.length === 0 ? (
-            <p className="m-0 p-5 text-ink-700">No trips in the coming week.</p>
+            <p className="m-0 p-5 text-body-regular text-text-secondary">No trips in the coming week.</p>
           ) : (
             <ul className="adm-queue">
               {trips.map((b, i) => (
                 <li key={b.reference} className="adm-rise" style={rise(i)}>
                   <Link href={`/admin/bookings/${b.reference}`} className="adm-row adm-press">
                     <span className="min-w-0">
-                      <span className="block truncate font-bold">{formatDate(b.date)}</span>
-                      <span className="block truncate text-[13px] text-ink-700">
+                      <span className="block truncate text-body-medium text-text-primary">{formatDate(b.date)}</span>
+                      <span className="block truncate text-caption-1-medium text-text-secondary">
                         {b.name} · {titles.get(b.slug) ?? b.slug} · {b.guests} guests
                       </span>
                     </span>

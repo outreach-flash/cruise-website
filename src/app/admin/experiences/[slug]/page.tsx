@@ -16,9 +16,11 @@ import { getExperience } from "@/lib/data/experiences";
 import { restoreExperience, updateExperience } from "./actions";
 import { Badge, LOADING, formatStamp } from "../../components";
 import { RollNumber } from "../../RollNumber";
-import { ToastProvider } from "../../Toast";
 import { ExperienceForm } from "./ExperienceForm";
 import { LiveSwitch } from "./LiveSwitch";
+import { BackLink } from "../../BackLink";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiExternalLinkLine } from "@remixicon/react";
 
 export const metadata: Metadata = { title: "Edit experience" };
 
@@ -28,9 +30,7 @@ export const instant = false;
 export default function EditExperiencePage({ params }: PageProps<"/admin/experiences/[slug]">) {
   return (
     <>
-      <Link href="/admin/experiences" className="text-link mb-4 inline-block">
-        ← All experiences
-      </Link>
+      <BackLink href="/admin/experiences" parent="Experiences" />
       <Suspense fallback={LOADING}>
         <Editor params={params} />
       </Suspense>
@@ -43,13 +43,13 @@ const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 function Stat({ label, hint, href, accent, children }: { label: string; hint: string; href?: string; accent?: boolean; children: ReactNode }) {
   const body = (
     <>
-      <p className="m-0 text-[13px] font-bold text-ink-700">{label}</p>
+      <p className="m-0 text-caption-1-semibold text-text-secondary">{label}</p>
       <p className="adm-kpi-value adm-tnum m-0 mt-1">{children}</p>
-      <p className="m-0 mt-1 text-[13px] text-ink-700">{hint}</p>
+      <p className="m-0 mt-1 text-caption-1-medium text-text-tertiary">{hint}</p>
     </>
   );
   return href ? (
-    <Link href={href} className="adm-kpi adm-press focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper-deep" data-accent={accent}>
+    <Link href={href} className="adm-kpi adm-press focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus-ring" data-accent={accent}>
       {body}
     </Link>
   ) : (
@@ -87,19 +87,19 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
   }
 
   return (
-    <ToastProvider>
+    <>
       <header className="adm-xhead adm-rise" style={rise(0)}>
         <div className="min-w-0">
-          <h1 className="m-0 text-[26px] leading-tight">{record.title}</h1>
-          <p className="m-0 mt-1 text-ink-700">
+          <h1 className="m-0 text-title-1-medium text-text-primary">{record.title}</h1>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">
             {record.tripType} · Updated {formatStamp(record.updatedAt)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <LiveSwitch slug={slug} enabled={record.enabled} canEdit={ability.can("update", "Experience", "enabled")} />
-          <Link href={`/experiences/${slug}`} className="ghost-button adm-press">
-            View public page ↗
-          </Link>
+          <ButtonLink variant="secondary" href={`/experiences/${slug}`} trailingIcon={RiExternalLinkLine}>
+            View public page
+          </ButtonLink>
         </div>
       </header>
 
@@ -139,6 +139,6 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
         action={updateExperience.bind(null, slug)}
         undo={restoreExperience.bind(null, slug)}
       />
-    </ToastProvider>
+    </>
   );
 }
