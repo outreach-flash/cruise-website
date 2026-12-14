@@ -12,16 +12,20 @@ import { resolveChapterTimes, chapterTargetTime } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
 // Video timestamp (seconds) at which each chapter is on screen. Edit these.
-const VIDEO_CHAPTER_TIMES = [0, 8, 16, 24] as const;
+const VIDEO_CHAPTER_TIMES = [1, 10, 15, 22] as const;
 // Known asset duration; used to resolve chapter times before metadata loads.
 const VIDEO_FALLBACK_DURATION = 30;
+// In-code toggle: true = scroll-driven video background; false = the previous
+// per-experience images crossfading at each chapter boundary.
+const USE_VIDEO_BACKGROUND = true;
 const VIGNETTE =
   "bg-[linear-gradient(90deg,rgba(6,22,30,.88),rgba(6,22,30,.44)_44%,rgba(6,22,30,.06)_75%),linear-gradient(0deg,rgba(6,22,30,.68),transparent_42%,rgba(6,22,30,.36))] max-md:bg-[linear-gradient(0deg,rgba(6,22,30,.9)_0%,rgba(6,22,30,.4)_62%,rgba(6,22,30,.25))]";
 
 /**
  * "A day in four chapters". The stage is exactly one viewport and is pinned while
  * scrolling steps through the chapters (replaces the old 430vh wrapper).
- * Reduced motion: four static full-viewport panels instead.
+ * Background switches between a scroll-driven video and per-experience images
+ * via USE_VIDEO_BACKGROUND. Reduced motion: four static full-viewport panels.
  */
 export function Voyage({ experiences }: { experiences: Experience[] }) {
   const count = experiences.length;
@@ -41,25 +45,36 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
         gsap.set(chapters[0], { autoAlpha: 1, y: 0 });
         gsap.set(chapters.slice(1), { autoAlpha: 0, y: 30 });
 
-        const video = videoRef.current;
-        if (!video) return;
-        const chapterTimes = resolveChapterTimes(
-          VIDEO_CHAPTER_TIMES,
-          count,
-          Number.isFinite(video.duration) && video.duration > 0 ? video.duration : VIDEO_FALLBACK_DURATION,
-        );
-        let metadataReady = video.readyState >= 1;
-        if (metadataReady) {
-          video.currentTime = chapterTimes[0];
-        } else {
-          video.addEventListener(
-            "loadedmetadata",
-            () => {
-              metadataReady = true;
-              video.currentTime = chapterTimes[0];
-            },
-            { once: true },
+        const video = USE_VIDEO_BACKGROUND ? videoRef.current : null;
+        if (USE_VIDEO_BACKGROUND && video === null) return;
+
+        let chapterTimes: number[] = [];
+        let metadataReady = false;
+        if (video) {
+          chapterTimes = resolveChapterTimes(
+            VIDEO_CHAPTER_TIMES,
+            count,
+            Number.isFinite(video.duration) && video.duration > 0 ? video.duration : VIDEO_FALLBACK_DURATION,
           );
+          metadataReady = video.readyState >= 1;
+          if (metadataReady) {
+            video.currentTime = chapterTimes[0];
+          } else {
+            video.addEventListener(
+              "loadedmetadata",
+              () => {
+                metadataReady = true;
+                video.currentTime = chapterTimes[0];
+              },
+              { once: true },
+            );
+          }
+        }
+
+        const media = video ? [] : gsap.utils.toArray<HTMLElement>("[data-chapter-media]", stage.current);
+        if (media.length > 0) {
+          gsap.set(media[0], { opacity: 1, scale: 1.03 });
+          gsap.set(media.slice(1), { opacity: 0, scale: 1.08 });
         }
 
         const scroll = { progress: 0 };
@@ -79,6 +94,11 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
           },
         });
         for (let i = 1; i < count; i += 1) {
+          if (media.length > 0) {
+            timeline
+              .to(media[i - 1], { opacity: 0, scale: 1.015, duration: 0.8 }, i)
+              .to(media[i], { opacity: 1, scale: 1.025, duration: 0.8 }, i);
+          }
           timeline
             .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
             .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
@@ -89,30 +109,33 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
         // Play-chase: scroll position sets a target time and the video plays
         // forward to reach it, easing via playbackRate and snapping on arrival.
         // (Setting currentTime directly during scrub never presents mid-seek.)
-        const drive = () => {
-          if (!metadataReady) return;
-          const target = chapterTargetTime(chapterTimes, count, scroll.progress * timeline.duration());
-          const diff = target - video.currentTime;
-          if (diff > 0.05) {
-            const rate = Math.min(5, Math.max(1, diff * 4));
-            if (video.playbackRate !== rate) video.playbackRate = rate;
-            if (video.paused) void video.play();
-            if (target - video.currentTime <= rate / 24 + 0.005) {
+        let drive: (() => void) | null = null;
+        if (video) {
+          drive = () => {
+            if (!metadataReady) return;
+            const target = chapterTargetTime(chapterTimes, count, scroll.progress * timeline.duration());
+            const diff = target - video.currentTime;
+            if (diff > 0.05) {
+              const rate = Math.min(5, Math.max(1, diff * 4));
+              if (video.playbackRate !== rate) video.playbackRate = rate;
+              if (video.paused) void video.play();
+              if (target - video.currentTime <= rate / 24 + 0.005) {
+                video.pause();
+                video.currentTime = target;
+              }
+            } else if (diff < -0.05) {
+              video.pause();
+              if (!video.seeking) video.currentTime = target;
+            } else if (!video.paused) {
               video.pause();
               video.currentTime = target;
             }
-          } else if (diff < -0.05) {
-            video.pause();
-            if (!video.seeking) video.currentTime = target;
-          } else if (!video.paused) {
-            video.pause();
-            video.currentTime = target;
-          }
-        };
-        gsap.ticker.add(drive);
+          };
+          gsap.ticker.add(drive);
+        }
 
         return () => {
-          gsap.ticker.remove(drive);
+          if (drive) gsap.ticker.remove(drive);
           trigger.current = null;
         };
       });
@@ -131,16 +154,31 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
       {/* Animated, pinned stage */}
       <div ref={stage} className="relative h-dvh overflow-hidden motion-reduce:hidden">
         <div className="absolute inset-0" aria-hidden="true">
-          <video
-            ref={videoRef}
-            src="/videos/cruise-animation.mp4"
-            muted
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            tabIndex={-1}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {USE_VIDEO_BACKGROUND ? (
+            <video
+              ref={videoRef}
+              src="/videos/cruise-animation.mp4"
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              tabIndex={-1}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            experiences.map((experience, index) => (
+              <div key={experience.slug} data-chapter-media className={clsx("absolute inset-0", index > 0 && "opacity-0")}>
+                <Image
+                  src={experience.image.src}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="object-cover max-md:object-[60%_center]"
+                  style={{ objectPosition: experience.image.position }}
+                />
+              </div>
+            ))
+          )}
           <div className={clsx("absolute inset-0", VIGNETTE)} />
         </div>
 
