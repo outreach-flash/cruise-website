@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveChapterTimes } from "./voyage-video";
+import { chapterTargetTime, resolveChapterTimes } from "./voyage-video";
 
 describe("resolveChapterTimes", () => {
   it("returns the configured times clamped into [0, duration]", () => {
@@ -16,5 +16,22 @@ describe("resolveChapterTimes", () => {
 
   it("handles a zero duration without NaN", () => {
     expect(resolveChapterTimes([8, 16, 24, 30], 4, 0)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("chapterTargetTime", () => {
+  const times = [0, 8, 16, 24];
+
+  it("maps timeline position to a linear target within each segment", () => {
+    expect(chapterTargetTime(times, 4, 0)).toBe(0);
+    expect(chapterTargetTime(times, 4, 0.5)).toBe(4);
+    expect(chapterTargetTime(times, 4, 1)).toBe(8);
+    expect(chapterTargetTime(times, 4, 2.5)).toBe(20);
+  });
+
+  it("pegs at the last chapter time past the final boundary", () => {
+    expect(chapterTargetTime(times, 4, 3)).toBe(24);
+    expect(chapterTargetTime(times, 4, 3.7)).toBe(24);
+    expect(chapterTargetTime(times, 4, 99)).toBe(24);
   });
 });

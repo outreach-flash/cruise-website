@@ -20,3 +20,21 @@ export function resolveChapterTimes(configured: readonly number[], count: number
 
   return Array.from({ length: count }, (_, i) => clamp(max * (i / (count - 1))));
 }
+
+/**
+ * Map a timeline position (as yielded by `progress * timeline.duration()` on
+ * the Voyage ScrollTrigger) to the video time the player should chase:
+ * linear between consecutive chapter times, pegged at the last chapter time
+ * once the final boundary has passed.
+ */
+export function chapterTargetTime(chapterTimes: readonly number[], count: number, position: number): number {
+  if (count <= 1 || chapterTimes.length < 2) {
+    return chapterTimes[0] ?? 0;
+  }
+
+  const index = Math.min(count - 2, Math.floor(position));
+  const local = Math.min(1, position - index);
+  const from = chapterTimes[index];
+  const to = chapterTimes[index + 1];
+  return from + (to - from) * local;
+}

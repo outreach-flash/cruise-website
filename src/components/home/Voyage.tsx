@@ -8,7 +8,7 @@ import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
 import type { Experience } from "@/content/types";
-import { resolveChapterTimes } from "@/lib/voyage-video";
+import { resolveChapterTimes, chapterTargetTime } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
 // Video timestamp (seconds) at which each chapter is on screen. Edit these.
@@ -48,14 +48,21 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
           count,
           Number.isFinite(video.duration) && video.duration > 0 ? video.duration : VIDEO_FALLBACK_DURATION,
         );
-        video.addEventListener(
-          "loadedmetadata",
-          () => {
-            video.currentTime = chapterTimes[0];
-          },
-          { once: true },
-        );
+        let metadataReady = video.readyState >= 1;
+        if (metadataReady) {
+          video.currentTime = chapterTimes[0];
+        } else {
+          video.addEventListener(
+            "loadedmetadata",
+            () => {
+              metadataReady = true;
+              video.currentTime = chapterTimes[0];
+            },
+            { once: true },
+          );
+        }
 
+        const scroll = { progress: 0 };
         const timeline = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: {
@@ -65,24 +72,47 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
             end: () => `+=${window.innerHeight * (count - 1)}`,
             scrub: 0.55,
             invalidateOnRefresh: true,
-            onUpdate: (self) => setActive(Math.min(count - 1, Math.floor(self.progress * count))),
+            onUpdate: (self) => {
+              scroll.progress = self.progress;
+              setActive(Math.min(count - 1, Math.floor(self.progress * count)));
+            },
           },
         });
         for (let i = 1; i < count; i += 1) {
           timeline
-            .fromTo(
-              video,
-              { currentTime: chapterTimes[i - 1] },
-              { currentTime: chapterTimes[i], duration: 1, ease: "power2.inOut", immediateRender: false },
-              i - 1,
-            )
             .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
             .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
         }
         timeline.to({}, { duration: 0.8 });
         trigger.current = timeline.scrollTrigger ?? null;
 
+        // Play-chase: scroll position sets a target time and the video plays
+        // forward to reach it, easing via playbackRate and snapping on arrival.
+        // (Setting currentTime directly during scrub never presents mid-seek.)
+        const drive = () => {
+          if (!metadataReady) return;
+          const target = chapterTargetTime(chapterTimes, count, scroll.progress * timeline.duration());
+          const diff = target - video.currentTime;
+          if (diff > 0.05) {
+            const rate = Math.min(5, Math.max(1, diff * 4));
+            if (video.playbackRate !== rate) video.playbackRate = rate;
+            if (video.paused) void video.play();
+            if (target - video.currentTime <= rate / 24 + 0.005) {
+              video.pause();
+              video.currentTime = target;
+            }
+          } else if (diff < -0.05) {
+            video.pause();
+            if (!video.seeking) video.currentTime = target;
+          } else if (!video.paused) {
+            video.pause();
+            video.currentTime = target;
+          }
+        };
+        gsap.ticker.add(drive);
+
         return () => {
+          gsap.ticker.remove(drive);
           trigger.current = null;
         };
       });
