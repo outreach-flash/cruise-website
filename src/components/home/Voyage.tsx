@@ -17,7 +17,7 @@ const VIDEO_CHAPTER_TIMES = [1, 10, 15, 22] as const;
 const VIDEO_FALLBACK_DURATION = 30;
 // In-code toggle: true = scroll-driven video background; false = the previous
 // per-experience images crossfading at each chapter boundary.
-const USE_VIDEO_BACKGROUND = true;
+const USE_VIDEO_BACKGROUND = false;
 const VIGNETTE =
   "bg-[linear-gradient(90deg,rgba(6,22,30,.88),rgba(6,22,30,.44)_44%,rgba(6,22,30,.06)_75%),linear-gradient(0deg,rgba(6,22,30,.68),transparent_42%,rgba(6,22,30,.36))] max-md:bg-[linear-gradient(0deg,rgba(6,22,30,.9)_0%,rgba(6,22,30,.4)_62%,rgba(6,22,30,.25))]";
 
