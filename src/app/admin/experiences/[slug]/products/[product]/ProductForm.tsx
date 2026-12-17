@@ -3,18 +3,18 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { images } from "@/content/images";
-import type { ExperienceRecord, ImageAsset } from "@/content/types";
+import type { ProductRecord, ImageAsset } from "@/content/types";
 import { formatFromPrice } from "@/lib/booking/format";
 import { useHydrated } from "@/lib/useHydrated";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Textarea } from "@/components/base/textarea/textarea";
 import { toast } from "@/components/base/toast/toast";
-import type { UpdateState } from "./actions";
+import type { UpdateState } from "../../actions";
 import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, PriceRuleRows, ScheduleEditor, Segmented, Stepper } from "./controls";
 
 type Props = {
-  record: ExperienceRecord;
+  record: ProductRecord;
   editable: string[];
   action: (prev: UpdateState, form: FormData) => Promise<UpdateState>;
   undo: (previous: Record<string, unknown>) => Promise<UpdateState>;
@@ -23,19 +23,19 @@ type Props = {
 const imageKey = (img: ImageAsset) => Object.entries(images).find(([, lib]) => lib.src === img.src)?.[0] ?? "";
 
 /** Decisions come first (they change what guests can book), then the words and photos. */
-const DECIDE = [["pricing", "Pricing"], ["special", "Special prices"], ["availability", "Availability"], ["options", "Booking options"]] as const;
+const DECIDE = [["operator", "Operator"], ["pricing", "Pricing"], ["special", "Special prices"], ["availability", "Availability"], ["options", "Booking options"]] as const;
 const CONTENT = [
   ["basics", "Basics"], ["story", "Story"], ["included", "Included"], ["schedule", "Schedule"],
-  ["meeting", "Meeting point"], ["photos", "Photos"], ["chapter", "Home page"],
+  ["meeting", "Meeting point"], ["photos", "Photos"],
 ] as const;
 const LABELS = new Map<string, string>([...DECIDE, ...CONTENT]);
 const SECTION_IDS: string[] = [...DECIDE, ...CONTENT].map(([id]) => id);
 
 /** Which section a validation error key belongs to, so the rail can flag it and the page can jump to it. */
 const KEY_SECTION: Record<string, string> = {
-  title: "basics", tripType: "basics", shortName: "basics", duration: "basics", location: "basics", time: "basics", meta: "basics", highlight: "basics",
+  title: "basics", tripType: "basics", duration: "basics", location: "basics", highlight: "basics", company: "operator", own: "operator",
   description: "story", overview: "story", highlights: "story", inclusions: "included", exclusions: "included", policies: "included",
-  schedule: "schedule", meetingPoint: "meeting", image: "photos", gallery: "photos", chapter: "chapter",
+  schedule: "schedule", meetingPoint: "meeting", image: "photos", gallery: "photos",
   enabled: "availability", bookingOpensOn: "availability", bookingClosesOn: "availability", blockedDates: "availability",
   price: "pricing", priceRules: "special", bookingMode: "pricing", options: "options",
 };
@@ -52,10 +52,10 @@ function signatures(form: HTMLFormElement) {
   return sig;
 }
 
-type Draft = { title: string; tripType: string; meta: string; description: string; from: string; unit: string; imageKey: string; alt: string };
+type Draft = { title: string; tripType: string; location: string; duration: string; description: string; from: string; unit: string; imageKey: string; alt: string };
 const readDraft = (form: HTMLFormElement): Draft => {
   const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "";
-  return { title: v("title"), tripType: v("tripType"), meta: v("meta"), description: v("description"), from: v("price.from"), unit: v("price.unit"), imageKey: v("image.key"), alt: v("image.alt") };
+  return { title: v("title"), tripType: v("tripType"), location: v("location"), duration: v("duration"), description: v("description"), from: v("price.from"), unit: v("price.unit"), imageKey: v("image.key"), alt: v("image.alt") };
 };
 const sameDraft = (a: Draft, b: Draft) => (Object.keys(a) as (keyof Draft)[]).every((k) => a[k] === b[k]);
 
@@ -102,11 +102,11 @@ const errorSections = (errors?: Record<string, string>) =>
   new Set<string>(Object.keys(errors ?? {}).map((k) => KEY_SECTION[k.split(".")[0]]).filter(Boolean));
 
 /** The guest-facing card, drawn from what is in the form right now. Inert: it is a picture, not a link. */
-function GuestPreview({ draft, record }: { draft: Draft; record: ExperienceRecord }) {
+function GuestPreview({ draft, record }: { draft: Draft; record: ProductRecord }) {
   const lib = (images as Record<string, ImageAsset>)[draft.imageKey];
   const image = lib ? { ...lib, alt: draft.alt || lib.alt } : record.image;
   const from = draft.from === "" || Number.isNaN(Number(draft.from)) ? null : Number(draft.from);
-  const unit = (draft.unit || record.price.unit) as ExperienceRecord["price"]["unit"];
+  const unit = (draft.unit || record.price.unit) as ProductRecord["price"]["unit"];
   return (
     <div inert aria-hidden="true" className="adm-preview">
       <ExperienceCard
@@ -114,7 +114,7 @@ function GuestPreview({ draft, record }: { draft: Draft; record: ExperienceRecor
         image={image}
         title={draft.title}
         subtitle={draft.tripType}
-        meta={draft.meta}
+        meta={[draft.location, draft.duration].filter(Boolean).join(" · ")}
         description={draft.description}
         price={formatFromPrice({ price: { ...record.price, from, unit } })}
         cta={unit === "quote" ? "Request a quote" : "Book now"}
@@ -124,7 +124,7 @@ function GuestPreview({ draft, record }: { draft: Draft; record: ExperienceRecor
   );
 }
 
-export function ExperienceForm({ record, editable, action, undo }: Props) {
+export function ProductForm({ record, editable, action, undo }: Props) {
   const [result, setResult] = useState<UpdateState>();
   const [pending, startSave] = useTransition();
   const [epoch, setEpoch] = useState(0);
@@ -132,7 +132,7 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
   const [dirty, setDirty] = useState<string[]>([]);
   const [active, setActive] = useState<string>(DECIDE[0][0]);
   const [draft, setDraft] = useState<Draft>(() => ({
-    title: record.title, tripType: record.tripType, meta: record.meta, description: record.description,
+    title: record.title, tripType: record.tripType, location: record.location, duration: record.duration, description: record.description,
     from: record.price.from === null ? "" : String(record.price.from), unit: record.price.unit, imageKey: imageKey(record.image), alt: record.image.alt,
   }));
   const formRef = useRef<HTMLFormElement>(null);
@@ -153,14 +153,14 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
     const shared = { name, label, defaultValue: String(value), isDisabled: !editable, isInvalid: !!err(name), hint: err(name) ?? o.hint };
     return o.rows ? <Textarea {...shared} rows={o.rows} /> : <Input {...shared} />;
   };
-  const text = (name: keyof ExperienceRecord & string, label: string, hint?: string) => field(name, label, String(record[name]), can(name), { hint });
-  const area = (name: keyof ExperienceRecord & string, label: string, rows: number, hint?: string) => field(name, label, String(record[name]), can(name), { hint, rows });
+  const text = (name: keyof ProductRecord & string, label: string, hint?: string) => field(name, label, String(record[name]), can(name), { hint });
+  const area = (name: keyof ProductRecord & string, label: string, rows: number, hint?: string) => field(name, label, String(record[name]), can(name), { hint, rows });
   const sub = (f: string, name: string, label: string, value: string | number, extra: { hint?: string; area?: number } = {}) =>
     field(name, label, value, can(f), { hint: extra.hint, rows: extra.area });
   const photoErr = err("image") ?? err("image.alt");
 
   const lockedIds = new Set<string>([
-    ...(can("price") ? [] : ["pricing"]), ...(can("priceRules") ? [] : ["special"]), ...(can("bookingOpensOn") ? [] : ["availability"]), ...(can("options") ? [] : ["options"]),
+    ...(can("company") ? [] : ["operator"]), ...(can("price") ? [] : ["pricing"]), ...(can("priceRules") ? [] : ["special"]), ...(can("bookingOpensOn") ? [] : ["availability"]), ...(can("options") ? [] : ["options"]),
   ]);
   const changedNames = dirty.map((id) => LABELS.get(id) ?? id).join(", ");
   const saved = !!result?.ok && !!result.changed?.length && dirty.length === 0;
@@ -324,6 +324,22 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
 
       <SectionCtx value={{ dirty, epochs, discard: discardSection, busy: pending }}>
       <div key={bodyKey} className="adm-edit-body">
+      <Section id="operator" title="Operator" hint="Who runs this product. Only staff see this; guests never do." locked={!can("company")}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {text("company", "Company")}
+          <Sub title="Run by">
+            <Segmented
+              name="own"
+              label="Run by"
+              defaultValue={String(record.own)}
+              disabled={!can("own")}
+              options={[{ value: "true", label: "Own" }, { value: "false", label: "Partner" }]}
+            />
+            <Err>{err("own")}</Err>
+          </Sub>
+        </div>
+      </Section>
+
       <Section id="pricing" title="Pricing" hint="How guests are charged." locked={!can("price")}>
         <Sub title="How it is priced">
           <Segmented
@@ -400,11 +416,8 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
         <div className="grid gap-5 sm:grid-cols-2">
           {text("title", "Title")}
           {text("tripType", "Trip type", "The small label above the title, like Private Yachts.")}
-          {text("shortName", "Short name")}
           {text("duration", "Duration", "For example 3 hours.")}
           {text("location", "Location")}
-          {text("time", "Time shown on the card")}
-          {text("meta", "Card line", "One short line under the card title.")}
           {text("highlight", "Highlight", "The one thing that sells it.")}
         </div>
         <aside className="xl:sticky xl:top-4">
@@ -462,14 +475,6 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
         </Sub>
       </Section>
 
-      <Section id="chapter" title="Home page story" hint="The full-screen chapter for this experience on the home page.">
-        <div className="grid gap-5 sm:grid-cols-2">
-          {sub("chapter", "chapter.headline1", "Headline, first line", record.chapter.headline[0])}
-          {sub("chapter", "chapter.headline2", "Headline, second line", record.chapter.headline[1])}
-        </div>
-        {sub("chapter", "chapter.copy", "Paragraph", record.chapter.copy, { area: 3 })}
-        {sub("chapter", "chapter.cta", "Button text", record.chapter.cta)}
-      </Section>
       </div>
       </SectionCtx>
 

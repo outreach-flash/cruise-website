@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, like, lte, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, like, lte, or, type SQL } from "drizzle-orm";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { BOOKING_STATUSES, bookings } from "@/db/schema";
@@ -10,7 +10,8 @@ import { waiting } from "@/lib/admin/dashboard";
 import { activeFilterCount, effectiveSort, parseBookingQuery, type Sort } from "@/lib/admin/booking-query";
 import { formatDate } from "@/lib/booking/format";
 import { contactMethods } from "@/lib/booking/schema";
-import { getExperiences } from "@/lib/data/experiences";
+import { productKey, statusOptions } from "@/lib/admin/booking-status";
+import { getAdminExperiences, getExperienceAnyState, getProductAnyState } from "@/lib/data/experiences";
 import { ActionForm } from "../ActionForm";
 import { Badge, Card, LOADING, PageHeader } from "../components";
 import { setBookingStatus } from "./actions";
@@ -61,6 +62,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
   const byExperience = exp ? eq(bookings.experienceSlug, exp) : undefined;
   // The tab counts follow every filter except the status tab itself, so they always add up to what "All" shows.
   const scope: (SQL | undefined)[] = [
+    isNull(bookings.deletedAt),
     byExperience,
     query.method ? eq(bookings.contactMethod, query.method) : undefined,
     query.tripFrom ? gte(bookings.date, query.tripFrom) : undefined,
@@ -79,18 +81,29 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
   const [tallies, rows, experiences] = await Promise.all([
     db.select({ s: bookings.status, n: count() }).from(bookings).where(and(...scope)).groupBy(bookings.status),
     db
-      .select({ reference: bookings.reference, name: bookings.contactName, slug: bookings.experienceSlug, date: bookings.date, guests: bookings.guests, status: bookings.status, createdAt: bookings.createdAt })
+      .select({ reference: bookings.reference, name: bookings.contactName, slug: bookings.experienceSlug, productSlug: bookings.productSlug, date: bookings.date, guests: bookings.guests, status: bookings.status, createdAt: bookings.createdAt })
       .from(bookings)
       .where(where)
       .orderBy(...order)
       .limit(PAGE + 1)
       .offset((page - 1) * PAGE),
-    getExperiences({ includeDisabled: true }),
+    getAdminExperiences(),
   ]);
   const list = rows.slice(0, PAGE);
   const selectedRef = ref || list[0]?.reference;
-  const [sel] = selectedRef ? await db.select().from(bookings).where(eq(bookings.reference, selectedRef)).limit(1) : [];
-  const titles = new Map(experiences.map((x) => [x.slug, x.title]));
+  const [sel] = selectedRef ? await db.select().from(bookings).where(and(eq(bookings.reference, selectedRef), isNull(bookings.deletedAt))).limit(1) : [];
+  // Deleted experiences and products still resolve to their names.
+  const shownRows = [...list.map((b) => ({ experienceSlug: b.slug, productSlug: b.productSlug })), ...(sel ? [sel] : [])];
+  const [expTitles, products] = await Promise.all([
+    Promise.all([...new Set(shownRows.map((b) => b.experienceSlug))].map(async (s) => [s, (await getExperienceAnyState(s))?.title ?? s] as const)),
+    Promise.all([...new Set(shownRows.map(productKey))].map(async (s) => [s, await getProductAnyState(s)] as const)),
+  ]);
+  const titles = new Map(expTitles);
+  const productOf = new Map(products);
+  const label = (b: { experienceSlug: string; productSlug: string }) => {
+    const p = productOf.get(productKey(b));
+    return p ? `${titles.get(b.experienceSlug)} · ${p.title}` : (titles.get(b.experienceSlug) ?? b.experienceSlug);
+  };
   const counts = new Map(tallies.map((t) => [t.s, t.n]));
   const total = tallies.reduce((n, t) => n + t.n, 0);
   const shown = status ? (counts.get(status) ?? 0) : total;
@@ -137,7 +150,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
                     <span className="min-w-0">
                       <span className="block truncate text-body-medium text-text-primary">{b.name}</span>
                       <span className="block truncate text-caption-1-medium text-text-secondary">
-                        {titles.get(b.slug) ?? b.slug} · {formatDate(b.date)} · {b.guests} guests
+                        {label({ experienceSlug: b.slug, productSlug: b.productSlug })} · {formatDate(b.date)} · {b.guests} guests
                       </span>
                     </span>
                     <span className="ml-auto flex items-center gap-3">
@@ -172,7 +185,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
                   [
                     ["Guest", sel.contactName],
                     ["Contact", `${sel.contactMethod}: ${sel.contactValue}`],
-                    ["Experience", titles.get(sel.experienceSlug) ?? sel.experienceSlug],
+                    ["Experience", label(sel)],
                     ["Trip", `${formatDate(sel.date)} · ${sel.time}`],
                     ["Guests", String(sel.guests)],
                     ["Notes", sel.notes || "—"],
@@ -186,7 +199,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/bookings">, "searc
               </dl>
               <div className="adm-card-body border-t border-separator-border pt-4">
                 <ActionForm action={setBookingStatus.bind(null, sel.reference)} submit="Save status" className="flex flex-wrap items-end gap-3">
-                  <StatusSelect defaultValue={sel.status} options={BOOKING_STATUSES} />
+                  <StatusSelect defaultValue={sel.status} options={statusOptions(sel.status, productOf.get(productKey(sel))?.own ?? true)} />
                 </ActionForm>
               </div>
             </Card>

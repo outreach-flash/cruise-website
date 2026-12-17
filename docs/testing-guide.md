@@ -71,6 +71,15 @@ Test the layouts at 1440x900, 1366x768 and 390x844 (phone).
 - **E4** At 1366x768 the booking panel is pinned on the right and its Continue button stays visible while scrolling the page.
 - **E5** On a phone the details come first, the panel is at the bottom, and a fixed "Book now" / "Request a quote" bar scrolls to it. The bar hides while the panel is on screen.
 
+### Cabinet and products
+- **C1** A group with several products: its home card opens the cabinet pop-over over the home page at `/experiences/<slug>`. A group with a single product links straight to `/experiences/<slug>/<product>`, and opening `/experiences/<slug>` redirects there.
+- **C2** Featured products are listed first with the brass "Featured" plate; then own, then the rest by sort order.
+- **C3** Esc, the close button and browser Back close the pop-over and return to the home page. Opening `/experiences/<slug>` directly (reload) shows the full-page cabinet.
+- **C4** Each cabinet card opens `/experiences/<slug>/<product>`, the booking page.
+- **C5** View source on the cabinet and on product pages: the `company` name of a partner product never appears (`curl -s <url> | grep -c "<company>"` is 0).
+- **C6** Hidden vs deleted: a product switched off is gone from lists and its URL is not found. Deleted in admin (soft delete, `deleted_at` set, row kept) is the same publicly, and cannot be booked.
+- **C7** A product created in admin is reachable at its URL right away, without a rebuild.
+
 ### Booking panel, instant experiences
 Run on `golden-hour-cruise`, then spot-check the other two.
 - **B1** Details step: pick a date, time and guests; the price total updates live. 2 guests with cava and photo = 2x65 + 38 + 25 = 193.
@@ -127,10 +136,16 @@ Run on `golden-hour-cruise`, then spot-check the other two.
 - **X9** Switch an experience off and save. Its public page, home card and sitemap entry disappear (not found). Switch it on and they return.
 - **X10** Set a booking window and blocked dates. On the public page the date picker disallows days outside the window and blocked days.
 
+### Products (owner)
+- **R1** `/admin/experiences/<slug>` shows the group form and a products table; create, reorder, Featured toggle, hide and delete work, and each write shows on the public site.
+- **R2** Product editor at `/admin/experiences/<slug>/products/<product>`: `company` and `own` appear only here, never on public pages. The editor role sees only the fields in `EDITOR_PRODUCT_FIELDS`.
+
 ### Bookings (owner)
 - **K1** List shows the newest bookings with reference, experience, date, guests, status.
 - **K2** Open the booking from B7. Details match what was submitted. Change status new -> contacted -> confirmed -> cancelled; each change persists after reload.
 - **K3** An unknown reference shows "not found".
+- **K4** A booking on a partner product shows as "Experience · Product" in the list and detail, and its status accepts `forwarded` (partner: new, forwarded, cancelled; own: new, contacted, confirmed, cancelled).
+- **K5** Saving a booking without changing its status adds no event and changes nothing.
 
 ### Staff (owner)
 - **T1** Create an editor with email, name and password.

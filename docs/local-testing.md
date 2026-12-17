@@ -34,7 +34,7 @@ npm run db:migrate:local
 npx wrangler d1 execute DB --local --file scripts/seed-experiences.sql
 ```
 
-This creates the tables and loads the 4 experiences from the committed `scripts/seed-experiences.sql`. (Optional: after you change `src/content/experiences.ts`, regenerate it with `npx tsx scripts/seed-experiences.ts`; a diff in the SQL is then expected.) Warning: seeding again resets every experience's enabled flag, booking window and blocked dates (and edited text and prices) back to defaults.
+This creates the tables and loads the 4 experiences and their products (the seed writes both the `experiences` and `products` tables) from the committed `scripts/seed-experiences.sql`. (Optional: after you change `src/content/experiences.ts`, regenerate it with `npx tsx scripts/seed-experiences.ts`; a diff in the SQL is then expected.) Warning: seeding again resets every experience's enabled flag, booking window and blocked dates (and edited text and prices) back to defaults.
 
 ## 4. Run the site
 
@@ -68,7 +68,8 @@ Setup only works while there are no users.
 Look inside the local database (read-only queries are safest):
 
 ```
-npx wrangler d1 execute DB --local --command "SELECT slug, enabled, price FROM experiences"
+npx wrangler d1 execute DB --local --command "SELECT slug, enabled, price FROM products"
+npx wrangler d1 execute DB --local --command "SELECT slug, experience_slug, featured, own, deleted_at FROM products"
 npx wrangler d1 execute DB --local --command "SELECT reference, status FROM bookings"
 npx wrangler d1 execute DB --local --command "SELECT email, role FROM user"
 ```

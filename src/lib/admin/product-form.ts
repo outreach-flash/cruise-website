@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { images } from "../../content/images";
-import type { Choice, ExperienceOptions, ExperienceRecord, ImageAsset, PriceRule } from "../../content/types";
+import type { Choice, ExperienceOptions, ProductRecord, ImageAsset, PriceRule } from "../../content/types";
 import { MAX_EXTRAS } from "../booking/schema";
 
 const TEXT_FIELDS = [
-  "title", "tripType", "shortName", "time", "meta", "description", "location", "duration", "highlight", "overview",
+  "title", "tripType", "description", "location", "duration", "highlight", "overview", "company",
 ] as const;
 const LIST_FIELDS = ["highlights", "inclusions", "exclusions", "policies"] as const;
 
 /** Every top-level record key the admin form can edit. */
-export const EXPERIENCE_FORM_FIELDS: readonly string[] = [
-  ...TEXT_FIELDS, ...LIST_FIELDS, "chapter", "schedule", "meetingPoint", "image", "gallery",
+export const PRODUCT_FORM_FIELDS: readonly string[] = [
+  ...TEXT_FIELDS, ...LIST_FIELDS, "own", "featured", "schedule", "meetingPoint", "image", "gallery",
   "price", "bookingMode", "options", "enabled", "bookingOpensOn", "bookingClosesOn", "blockedDates", "priceRules",
 ];
 
@@ -74,18 +74,12 @@ function parseOptions(form: FormData): ExperienceOptions {
 
 /**
  * Turns the admin form into the record keys it submitted. Keys whose inputs are absent (read-only, disabled) are
- * left out, so they never overwrite stored values. Values are not validated here: see `validateExperience`.
+ * left out, so they never overwrite stored values. Values are not validated here: see `validateProduct`.
  */
-export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
+export function parseProductForm(form: FormData): Partial<ProductRecord> {
   const out: Record<string, unknown> = {};
   for (const key of TEXT_FIELDS) if (form.has(key)) out[key] = str(form, key);
   for (const key of LIST_FIELDS) if (form.has(key)) out[key] = lines(str(form, key));
-  if (form.has("chapter.copy"))
-    out.chapter = {
-      headline: [str(form, "chapter.headline1"), str(form, "chapter.headline2")],
-      copy: str(form, "chapter.copy"),
-      cta: str(form, "chapter.cta"),
-    };
   if (form.has("schedule"))
     out.schedule = lines(str(form, "schedule")).map((line) => {
       const dash = line.indexOf("—");
@@ -109,29 +103,33 @@ export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
   }
   if (form.has("bookingMode")) out.bookingMode = str(form, "bookingMode");
   if (form.has("options.timeLabel")) out.options = parseOptions(form);
-  if (form.has("enabled")) out.enabled = str(form, "enabled") === "true";
+  for (const key of ["enabled", "own", "featured"]) if (form.has(key)) out[key] = str(form, key) === "true";
   for (const key of ["bookingOpensOn", "bookingClosesOn"]) if (form.has(key)) out[key] = str(form, key) || null;
   // The marker is always sent by the editor, so removing the last rule still reaches the server as an empty list.
   if (form.has("priceRules.present")) out.priceRules = ruleRows(form);
   if (form.has("blockedDates")) out.blockedDates = [...new Set(lines(str(form, "blockedDates")))];
-  return out as Partial<ExperienceRecord>;
+  return out as Partial<ProductRecord>;
 }
 
-const text = z.string().trim().min(1, "Required.").max(5000);
-const list = z.array(text).max(50);
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use dates like 2027-01-31.")
   .refine((s) => !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s), "Not a real date.");
 
-const libraryImageSchema = z
-  .object({ src: z.string(), alt: text, width: z.number(), height: z.number(), position: z.string().optional() })
-  .refine(
-    (img) => Object.values(images).some((lib: ImageAsset) => lib.src === img.src && lib.width === img.width && lib.height === img.height && lib.position === img.position),
-    "Choose a photo from the image library.",
-  );
+const loose = z.string().trim().max(5000);
+const required = loose.min(1, "Required.");
 
-const choicesSchema = z
+const libraryImageSchema = (text: z.ZodString, draft: boolean) =>
+  z
+    .object({ src: z.string(), alt: text, width: z.number(), height: z.number(), position: z.string().optional() })
+    .refine(
+      (img) =>
+        (draft && img.src === "") ||
+        Object.values(images).some((lib: ImageAsset) => lib.src === img.src && lib.width === img.width && lib.height === img.height && lib.position === img.position),
+      "Choose a photo from the image library.",
+    );
+
+const choicesSchema = (text: z.ZodString) => z
   .array(
     z.object({
       id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Ids use lowercase letters, digits and dashes."),
@@ -144,16 +142,21 @@ const choicesSchema = z
   .max(MAX_EXTRAS)
   .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "Each choice needs a unique id.");
 
-const experienceSchema = z
+/** `draft` is for hidden products: they may be saved half-filled, but every value still has the right shape. */
+function productSchema(draft: boolean) {
+  const text = draft ? loose : required;
+  const list = z.array(required).max(50);
+  const choices = choicesSchema(text);
+  const libraryImage = libraryImageSchema(text, draft);
+  return z
   .object({
-    title: text, tripType: text, shortName: text, time: text, meta: text, description: text,
-    location: text, duration: text, highlight: text, overview: text,
+    title: required, company: required, own: z.boolean(), featured: z.boolean(),
+    tripType: text, description: text, location: text, duration: text, highlight: text, overview: text,
     highlights: list, inclusions: list, exclusions: list, policies: list,
-    chapter: z.object({ headline: z.tuple([text, text]), copy: text, cta: text }),
     schedule: z.array(z.object({ time: z.string().trim().min(1, "Write each line as “time — label”."), label: text })).max(30),
     meetingPoint: z.object({ name: text, address: text, instructions: text }),
-    image: libraryImageSchema,
-    gallery: z.array(libraryImageSchema).min(1, "Add at least one photo.").max(20),
+    image: libraryImage,
+    gallery: z.array(libraryImage).min(draft ? 0 : 1, "Add at least one photo.").max(20),
     price: z
       .object({
         from: z.number("Enter a number.").nonnegative().nullable(),
@@ -164,10 +167,10 @@ const experienceSchema = z
     bookingMode: z.enum(["instant", "quote"]),
     options: z.object({
       timeLabel: text,
-      times: z.array(text).min(1, "Add at least one time.").max(30),
-      durations: choicesSchema.optional(),
-      package: z.object({ label: text, choices: choicesSchema.refine((c) => c.length > 0, "Add at least one choice.") }).optional(),
-      extras: choicesSchema.optional(),
+      times: z.array(required).min(draft ? 0 : 1, "Add at least one time.").max(30),
+      durations: choices.optional(),
+      package: z.object({ label: text, choices: choices.refine((c) => draft || c.length > 0, "Add at least one choice.") }).optional(),
+      extras: choices.optional(),
       guests: z
         .object({
           min: z.number("Enter a number.").int().min(1),
@@ -205,14 +208,16 @@ const experienceSchema = z
     path: ["bookingClosesOn"],
     message: "Closing date must be on or after the opening date.",
   });
+}
 
-export type ValidatedExperience = z.infer<typeof experienceSchema>;
+export type ValidatedProduct = z.infer<ReturnType<typeof productSchema>>;
 
 /** Validates a whole (merged) record, nested values included. Error keys are dotted paths without array indexes. */
-export function validateExperience(
+export function validateProduct(
   input: unknown,
-): { ok: true; data: ValidatedExperience } | { ok: false; errors: Record<string, string> } {
-  const parsed = experienceSchema.safeParse(input);
+  { draft = false }: { draft?: boolean } = {},
+): { ok: true; data: ValidatedProduct } | { ok: false; errors: Record<string, string> } {
+  const parsed = productSchema(draft).safeParse(input);
   if (parsed.success) return { ok: true, data: parsed.data };
   const errors: Record<string, string> = {};
   for (const { path, message } of parsed.error.issues) {

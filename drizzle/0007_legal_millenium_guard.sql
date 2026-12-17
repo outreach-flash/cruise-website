@@ -1,0 +1,19 @@
+ALTER TABLE `experiences` DROP COLUMN `location`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `duration`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `highlight`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `overview`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `booking_mode`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `price`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `gallery`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `highlights`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `schedule`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `inclusions`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `exclusions`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `meeting_point`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `policies`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `options`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `blocked_dates`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `price_rules`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `placeholder`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `booking_opens_on`;--> statement-breakpoint
+ALTER TABLE `experiences` DROP COLUMN `booking_closes_on`;

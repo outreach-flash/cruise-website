@@ -3,12 +3,17 @@ import { permittedFieldsOf } from "@casl/ability/extra";
 import type { StaffUser } from "./dal";
 
 export type Action = "read" | "update" | "manage";
-export type Subject = "Experience" | "Booking" | "BookingField" | "User" | "all";
+export type Subject = "Experience" | "Booking" | "Product" | "BookingField" | "User" | "all";
 export type AppAbility = MongoAbility<[Action, Subject]>;
 
-// `options` (choice labels and prices together) is owner-only: editors cannot edit choices this round.
+// Group (experience) content an editor may change; create, delete, move and `enabled` stay owner-only.
 export const EDITOR_EXPERIENCE_FIELDS: readonly string[] = [
-  "title", "tripType", "shortName", "meta", "description", "chapter", "location", "duration",
+  "title", "tripType", "shortName", "meta", "description", "chapter", "image", "time", "index",
+];
+
+// `options` (choice labels and prices together) is owner-only: editors cannot edit choices this round.
+export const EDITOR_PRODUCT_FIELDS: readonly string[] = [
+  "title", "tripType", "description", "location", "duration",
   "highlight", "overview", "highlights", "schedule", "inclusions", "exclusions", "meetingPoint",
   "policies", "image", "gallery",
 ];
@@ -20,6 +25,8 @@ export function defineAbilityFor(user: StaffUser): AppAbility {
   } else {
     can("read", "Experience");
     can("update", "Experience", [...EDITOR_EXPERIENCE_FIELDS]);
+    can("read", "Product");
+    can("update", "Product", [...EDITOR_PRODUCT_FIELDS]);
   }
   return build();
 }

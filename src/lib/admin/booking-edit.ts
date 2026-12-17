@@ -1,4 +1,4 @@
-import type { ExperienceRecord } from "../../content/types";
+import type { ProductRecord } from "../../content/types";
 import { MAX_EXTRAS } from "../booking/schema";
 import { showValue, validateCustomValues, type CustomValue, type FieldDef } from "../booking/custom-fields";
 
@@ -21,7 +21,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 
 /** Checks an edit against the experience's real options, and lists what changed with human labels. */
 export function applyBookingEdit(
-  exp: ExperienceRecord,
+  exp: ProductRecord,
   current: Editable,
   input: { durationId: string; packageId: string; extras: string[]; notes: string; custom: Record<string, unknown> },
   staffFields: FieldDef[],

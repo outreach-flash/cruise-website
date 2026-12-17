@@ -3,9 +3,9 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useReducer, useRef, useTransition, type FormEvent } from "react";
-import { submitBooking } from "@/app/experiences/[slug]/actions";
+import { submitBooking } from "@/app/experiences/[slug]/[product]/actions";
 import { Field } from "@/components/forms/Field";
-import type { ExperienceRecord } from "@/content/types";
+import type { GuestProduct } from "@/lib/catalog";
 import { bookableRange, dateAvailability } from "@/lib/booking/availability";
 import { formatDate, formatFromPrice, formatMoney, pluralGuests } from "@/lib/booking/format";
 import { useTodayISO } from "@/lib/booking/useTodayISO";
@@ -55,7 +55,7 @@ type Action =
   | { type: "edit" };
 
 /** Keep compatible choices when the experience changes; clear only what no longer applies. */
-function reconcile(selection: BookingSelection, experience: ExperienceRecord): BookingSelection {
+function reconcile(selection: BookingSelection, experience: GuestProduct): BookingSelection {
   const { options } = experience;
   return {
     date: selection.date,
@@ -101,7 +101,7 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-function init(experience: ExperienceRecord): State {
+function init(experience: GuestProduct): State {
   const base: BookingSelection = { date: "", time: "", durationId: "", packageId: "", extras: [], guests: 2 };
   return {
     step: 0,
@@ -113,7 +113,7 @@ function init(experience: ExperienceRecord): State {
   };
 }
 
-function validateDetails(experience: ExperienceRecord, selection: BookingSelection, minDate: string) {
+function validateDetails(experience: GuestProduct, selection: BookingSelection, minDate: string) {
   const errors: Record<string, string> = {};
   const { options } = experience;
   if (!selection.date) errors.date = "Please choose a date.";
@@ -130,7 +130,7 @@ const RENDERED_ERROR_KEYS = ["date", "time", "durationId", "packageId", "name", 
 /** The guest-facing part of a client-defined field; the server re-checks every answer against its own copy. */
 export type GuestField = Pick<FieldDef, "key" | "label" | "type" | "options" | "required">;
 
-export function BookingFlow({ experience, customFields = [] }: { experience: ExperienceRecord; customFields?: GuestField[] }) {
+export function BookingFlow({ experienceSlug, product: experience, customFields = [] }: { experienceSlug: string; product: GuestProduct; customFields?: GuestField[] }) {
   const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
   const formRef = useRef<HTMLFormElement>(null);
@@ -190,7 +190,7 @@ export function BookingFlow({ experience, customFields = [] }: { experience: Exp
     }
     const website = new FormData(event.currentTarget as HTMLFormElement).get("website");
     startTransition(async () => {
-      const result = await submitBooking(experience.slug, {
+      const result = await submitBooking(experienceSlug, experience.slug, {
         ...state.selection,
         contact: { name: state.contact.name, method: state.contact.method, value: reach(state.contact), notes: state.contact.notes || undefined },
         custom: validateCustomValues(asDefs(customFields), state.custom).values,
@@ -300,7 +300,7 @@ interface StepProps {
   dispatch: (action: Action) => void;
 }
 
-function StepDetails({ experience, state, dispatch, minDate }: StepProps & { experience: ExperienceRecord; minDate: string }) {
+function StepDetails({ experience, state, dispatch, minDate }: StepProps & { experience: GuestProduct; minDate: string }) {
   const { options } = experience;
   const { selection, errors } = state;
   const set = (patch: Partial<BookingSelection>) => dispatch({ type: "selection", patch });
@@ -505,7 +505,7 @@ function StepContact({ state, dispatch, fields }: StepProps & { fields: GuestFie
   );
 }
 
-function StepReview({ experience, state, customFields }: { experience: ExperienceRecord; state: State; customFields: GuestField[] }) {
+function StepReview({ experience, state, customFields }: { experience: GuestProduct; state: State; customFields: GuestField[] }) {
   const isQuote = experience.bookingMode === "quote";
   return (
     <div className="grid gap-[clamp(14px,2.8dvh,28px)]">
@@ -536,7 +536,7 @@ function StepReview({ experience, state, customFields }: { experience: Experienc
   );
 }
 
-function reviewRows(experience: ExperienceRecord, state: State, customFields: GuestField[]): [string, string][] {
+function reviewRows(experience: GuestProduct, state: State, customFields: GuestField[]): [string, string][] {
   const { options } = experience;
   const { selection, contact } = state;
   const rows: [string, string][] = [
@@ -653,7 +653,7 @@ function ChipGroup({
   );
 }
 
-function SummaryList({ experience, selection, compact }: { experience: ExperienceRecord; selection: BookingSelection; compact?: boolean }) {
+function SummaryList({ experience, selection, compact }: { experience: GuestProduct; selection: BookingSelection; compact?: boolean }) {
   const summary = priceBooking(experience, selection);
   return (
     <div aria-live="polite">
@@ -697,7 +697,7 @@ function Confirmation({
 }: {
   ref: React.Ref<HTMLDivElement>;
   reference: string;
-  experience: ExperienceRecord;
+  experience: GuestProduct;
   selection: BookingSelection;
   contact: Contact;
   onEdit: () => void;

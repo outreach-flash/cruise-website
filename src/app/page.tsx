@@ -3,23 +3,28 @@ import { Suspense } from "react";
 import { ExperienceCollection } from "@/components/home/ExperienceCollection";
 import { Hero } from "@/components/home/Hero";
 import { Voyage } from "@/components/home/Voyage";
-import { getExperiences } from "@/lib/data/experiences";
+import { getCatalog } from "@/lib/data/experiences";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
       <Suspense>
-        <ExperienceCollection />
-      </Suspense>
-      <Suspense>
-        <Chapters />
+        <Catalog />
       </Suspense>
     </>
   );
 }
 
-async function Chapters() {
-  await connection(); // see ExperienceCollection
-  return <Voyage experiences={await getExperiences()} />;
+async function Catalog() {
+  // Render per request from the "use cache" entry. A fully static page must be re-prerendered after
+  // updateTag("experiences"), and that runtime re-prerender hangs on Workers (500 on "/").
+  await connection();
+  const entries = await getCatalog();
+  return (
+    <>
+      <ExperienceCollection entries={entries} />
+      <Voyage entries={entries} />
+    </>
+  );
 }
