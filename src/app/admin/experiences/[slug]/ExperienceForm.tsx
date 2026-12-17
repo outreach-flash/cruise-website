@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { images } from "@/content/images";
-import type { ExperienceRecord, ImageAsset } from "@/content/types";
+import type { ProductRecord, ImageAsset } from "@/content/types";
 import { formatFromPrice } from "@/lib/booking/format";
 import { useHydrated } from "@/lib/useHydrated";
 import { Button } from "@/components/base/buttons/button";
@@ -14,7 +14,7 @@ import type { UpdateState } from "./actions";
 import { AvailabilityCalendar, ChipInput, ChoiceCards, Err, GalleryPicker, ListEditor, MainPhoto, Money, PriceRuleRows, ScheduleEditor, Segmented, Stepper } from "./controls";
 
 type Props = {
-  record: ExperienceRecord;
+  record: ProductRecord;
   editable: string[];
   action: (prev: UpdateState, form: FormData) => Promise<UpdateState>;
   undo: (previous: Record<string, unknown>) => Promise<UpdateState>;
@@ -102,11 +102,11 @@ const errorSections = (errors?: Record<string, string>) =>
   new Set<string>(Object.keys(errors ?? {}).map((k) => KEY_SECTION[k.split(".")[0]]).filter(Boolean));
 
 /** The guest-facing card, drawn from what is in the form right now. Inert: it is a picture, not a link. */
-function GuestPreview({ draft, record }: { draft: Draft; record: ExperienceRecord }) {
+function GuestPreview({ draft, record }: { draft: Draft; record: ProductRecord }) {
   const lib = (images as Record<string, ImageAsset>)[draft.imageKey];
   const image = lib ? { ...lib, alt: draft.alt || lib.alt } : record.image;
   const from = draft.from === "" || Number.isNaN(Number(draft.from)) ? null : Number(draft.from);
-  const unit = (draft.unit || record.price.unit) as ExperienceRecord["price"]["unit"];
+  const unit = (draft.unit || record.price.unit) as ProductRecord["price"]["unit"];
   return (
     <div inert aria-hidden="true" className="adm-preview">
       <ExperienceCard
@@ -153,8 +153,8 @@ export function ExperienceForm({ record, editable, action, undo }: Props) {
     const shared = { name, label, defaultValue: String(value), isDisabled: !editable, isInvalid: !!err(name), hint: err(name) ?? o.hint };
     return o.rows ? <Textarea {...shared} rows={o.rows} /> : <Input {...shared} />;
   };
-  const text = (name: keyof ExperienceRecord & string, label: string, hint?: string) => field(name, label, String(record[name]), can(name), { hint });
-  const area = (name: keyof ExperienceRecord & string, label: string, rows: number, hint?: string) => field(name, label, String(record[name]), can(name), { hint, rows });
+  const text = (name: keyof ProductRecord & string, label: string, hint?: string) => field(name, label, String(record[name]), can(name), { hint });
+  const area = (name: keyof ProductRecord & string, label: string, rows: number, hint?: string) => field(name, label, String(record[name]), can(name), { hint, rows });
   const sub = (f: string, name: string, label: string, value: string | number, extra: { hint?: string; area?: number } = {}) =>
     field(name, label, value, can(f), { hint: extra.hint, rows: extra.area });
   const photoErr = err("image") ?? err("image.alt");

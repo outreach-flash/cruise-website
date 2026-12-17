@@ -1,6 +1,6 @@
-import type { ExperienceRecord } from "@/content/types";
+import type { ProductRecord } from "@/content/types";
 
-type Window = Pick<ExperienceRecord, "bookingOpensOn" | "bookingClosesOn" | "blockedDates">;
+type Window = Pick<ProductRecord, "bookingOpensOn" | "bookingClosesOn" | "blockedDates">;
 
 /** All dates are ISO `YYYY-MM-DD` strings, so plain string comparison orders them. */
 export function dateAvailability(

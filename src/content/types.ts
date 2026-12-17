@@ -42,7 +42,7 @@ export interface ExperienceOptions {
   guests: { min: number; max: number; label: string; note?: string };
 }
 
-export interface Experience {
+export interface Product {
   slug: string;
   title: string;
   /** Kind of trip shown as subtitle, e.g. "Private Yachts" */
@@ -90,7 +90,7 @@ export interface PriceRule {
 }
 
 /** An experience as stored in D1: content plus admin-controlled availability. */
-export type ExperienceRecord = Experience & {
+export type ProductRecord = Product & {
   enabled: boolean;
   sortOrder: number;
   bookingOpensOn: string | null;

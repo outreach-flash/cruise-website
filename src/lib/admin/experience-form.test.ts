@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experiences } from "../../content/experiences";
 import { images } from "../../content/images";
-import type { ExperienceRecord } from "../../content/types";
+import type { ProductRecord } from "../../content/types";
 import { parseExperienceForm, validateExperience } from "./experience-form";
 
 const form = (fields: [string, string][]) => {
@@ -10,7 +10,7 @@ const form = (fields: [string, string][]) => {
   return f;
 };
 
-const record: ExperienceRecord = {
+const record: ProductRecord = {
   ...experiences.find((e) => e.slug === "golden-hour-cruise")!,
   enabled: true,
   sortOrder: 2,

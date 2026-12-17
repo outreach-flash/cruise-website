@@ -1,8 +1,8 @@
-import type { ExperienceRecord } from "../../content/types";
+import type { ProductRecord } from "../../content/types";
 import { dateAvailability } from "../booking/availability";
 import { addDays } from "./booking-stats";
 
-type Health = Pick<ExperienceRecord, "enabled" | "placeholder" | "bookingOpensOn" | "bookingClosesOn" | "blockedDates">;
+type Health = Pick<ProductRecord, "enabled" | "placeholder" | "bookingOpensOn" | "bookingClosesOn" | "blockedDates">;
 
 /** Soft warnings (never errors) for one experience; an empty list means nothing to look at. */
 export function experienceWarnings(exp: Health, today: string, horizonDays = 30): string[] {

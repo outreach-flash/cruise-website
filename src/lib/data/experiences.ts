@@ -1,13 +1,13 @@
 import "server-only";
 import { asc, eq } from "drizzle-orm";
 import { cacheTag } from "next/cache";
-import type { ExperienceRecord } from "@/content/types";
+import type { ProductRecord } from "@/content/types";
 import { getDb } from "@/db";
 import { experiences } from "@/db/schema";
 
 type Opts = { includeDisabled?: boolean };
 
-export async function getExperiences({ includeDisabled = false }: Opts = {}): Promise<ExperienceRecord[]> {
+export async function getExperiences({ includeDisabled = false }: Opts = {}): Promise<ProductRecord[]> {
   "use cache";
   cacheTag("experiences");
   const db = await getDb();
@@ -15,7 +15,7 @@ export async function getExperiences({ includeDisabled = false }: Opts = {}): Pr
   return includeDisabled ? rows : rows.filter((row) => row.enabled);
 }
 
-export async function getExperience(slug: string, { includeDisabled = false }: Opts = {}): Promise<ExperienceRecord | null> {
+export async function getExperience(slug: string, { includeDisabled = false }: Opts = {}): Promise<ProductRecord | null> {
   "use cache";
   cacheTag("experiences");
   const db = await getDb();

@@ -7,7 +7,7 @@ import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
-import type { Experience } from "@/content/types";
+import type { Product } from "@/content/types";
 import { resolveChapterTimes, chapterTargetTime } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
@@ -32,7 +32,7 @@ const VIGNETTE =
  * Background switches between a scroll-driven video and per-experience images
  * via USE_VIDEO_BACKGROUND. Reduced motion: four static full-viewport panels.
  */
-export function Voyage({ experiences }: { experiences: Experience[] }) {
+export function Voyage({ experiences }: { experiences: Product[] }) {
   const count = experiences.length;
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -290,7 +290,7 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
   );
 }
 
-function ChapterCopy({ experience }: { experience: Experience }) {
+function ChapterCopy({ experience }: { experience: Product }) {
   return (
     <>
       <p className="mb-[clamp(12px,2.8dvh,26px)] text-[13px] tracking-[0.1em] max-md:text-[11px]">

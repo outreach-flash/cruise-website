@@ -1,4 +1,4 @@
-import type { Experience, PriceRule } from "@/content/types";
+import type { Product, PriceRule } from "@/content/types";
 import { formatMoney, pluralGuests } from "./format";
 
 export interface BookingSelection {
@@ -18,7 +18,7 @@ export interface PriceLine {
 }
 
 export type PriceSummary =
-  | { kind: "priced"; lines: PriceLine[]; total: number; currency: Experience["price"]["currency"] }
+  | { kind: "priced"; lines: PriceLine[]; total: number; currency: Product["price"]["currency"] }
   | { kind: "quote"; lines: PriceLine[] };
 
 /**
@@ -31,7 +31,7 @@ export function ruleFor(rules: PriceRule[] | undefined, date: string): PriceRule
   return rules?.find((r) => r.from <= date && date <= r.to);
 }
 
-export function priceBooking(experience: Experience & { priceRules?: PriceRule[] }, selection: BookingSelection): PriceSummary {
+export function priceBooking(experience: Product & { priceRules?: PriceRule[] }, selection: BookingSelection): PriceSummary {
   const { options, price } = experience;
   const guests = Math.max(0, selection.guests);
   const lines: PriceLine[] = [];

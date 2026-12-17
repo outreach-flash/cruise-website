@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExperienceRecord } from "../../../content/types";
+import type { ProductRecord } from "../../../content/types";
 
 const batch = vi.fn();
 let row: Record<string, unknown>;
@@ -14,7 +14,7 @@ const exp = {
   price: { from: 100, unit: "per_guest", currency: "INR" },
   options: { guests: { min: 1, max: 9 }, times: ["18:00"], timeLabel: "Time", extras: [{ id: "dj", label: "DJ", price: 50, unit: "per_booking" }] },
   priceRules: [],
-} as unknown as ExperienceRecord;
+} as unknown as ProductRecord;
 
 vi.mock("@/db", () => ({ getDb: async () => fakeDb }));
 vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));

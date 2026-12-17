@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { experiences } from "../../content/experiences";
-import type { ExperienceRecord } from "../../content/types";
+import type { ProductRecord } from "../../content/types";
 import { priceBooking } from "./pricing";
 import { validateBookingRequest } from "./validate-request";
 
 const today = "2027-01-10";
-const exp: ExperienceRecord = {
+const exp: ProductRecord = {
   ...experiences.find((e) => e.slug === "golden-hour-cruise")!,
   enabled: true,
   sortOrder: 0,
@@ -23,7 +23,7 @@ const base = {
   guests: 2,
   contact: { name: "Alex Doe", method: "email", value: "alex@example.com" },
 };
-const run = (over: object = {}, e: ExperienceRecord | null = exp) => validateBookingRequest(e, { ...base, ...over }, today);
+const run = (over: object = {}, e: ProductRecord | null = exp) => validateBookingRequest(e, { ...base, ...over }, today);
 
 describe("validateBookingRequest", () => {
   it("rejects missing experience", () => expect(run({}, null)).toMatchObject({ ok: false, errors: { form: expect.any(String) } }));

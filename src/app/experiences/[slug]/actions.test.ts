@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExperienceRecord } from "../../../content/types";
+import type { ProductRecord } from "../../../content/types";
 import type { FieldDef } from "../../../lib/booking/custom-fields";
 import { todayISO } from "../../../lib/booking/format";
 
@@ -16,7 +16,7 @@ const exp = {
   priceRules: [],
   price: { from: 100, unit: "per_guest", currency: "INR" },
   options: { guests: { min: 1, max: 9 }, times: ["18:00"], timeLabel: "Time" },
-} as unknown as ExperienceRecord;
+} as unknown as ProductRecord;
 
 let ip: string | null = null;
 const limit = vi.fn(async () => ({ success: true }));

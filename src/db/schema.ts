@@ -1,5 +1,5 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { BookingMode, Experience, ExperienceOptions, PriceRule } from "@/content/types";
+import type { BookingMode, Product, ExperienceOptions, PriceRule } from "@/content/types";
 import type { PriceSummary } from "@/lib/booking/pricing";
 
 const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
@@ -18,15 +18,15 @@ export const experiences = sqliteTable("experiences", {
   highlight: text("highlight").notNull(),
   overview: text("overview").notNull(),
   bookingMode: text("booking_mode").$type<BookingMode>().notNull(),
-  chapter: json<Experience["chapter"]>("chapter").notNull(),
-  price: json<Experience["price"]>("price").notNull(),
-  image: json<Experience["image"]>("image").notNull(),
-  gallery: json<Experience["gallery"]>("gallery").notNull(),
+  chapter: json<Product["chapter"]>("chapter").notNull(),
+  price: json<Product["price"]>("price").notNull(),
+  image: json<Product["image"]>("image").notNull(),
+  gallery: json<Product["gallery"]>("gallery").notNull(),
   highlights: json<string[]>("highlights").notNull(),
-  schedule: json<Experience["schedule"]>("schedule").notNull(),
+  schedule: json<Product["schedule"]>("schedule").notNull(),
   inclusions: json<string[]>("inclusions").notNull(),
   exclusions: json<string[]>("exclusions").notNull(),
-  meetingPoint: json<Experience["meetingPoint"]>("meeting_point").notNull(),
+  meetingPoint: json<Product["meetingPoint"]>("meeting_point").notNull(),
   policies: json<string[]>("policies").notNull(),
   options: json<ExperienceOptions>("options").notNull(),
   blockedDates: json<string[]>("blocked_dates").notNull().default([]),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { images } from "../../content/images";
-import type { Choice, ExperienceOptions, ExperienceRecord, ImageAsset, PriceRule } from "../../content/types";
+import type { Choice, ExperienceOptions, ProductRecord, ImageAsset, PriceRule } from "../../content/types";
 import { MAX_EXTRAS } from "../booking/schema";
 
 const TEXT_FIELDS = [
@@ -76,7 +76,7 @@ function parseOptions(form: FormData): ExperienceOptions {
  * Turns the admin form into the record keys it submitted. Keys whose inputs are absent (read-only, disabled) are
  * left out, so they never overwrite stored values. Values are not validated here: see `validateExperience`.
  */
-export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
+export function parseExperienceForm(form: FormData): Partial<ProductRecord> {
   const out: Record<string, unknown> = {};
   for (const key of TEXT_FIELDS) if (form.has(key)) out[key] = str(form, key);
   for (const key of LIST_FIELDS) if (form.has(key)) out[key] = lines(str(form, key));
@@ -114,7 +114,7 @@ export function parseExperienceForm(form: FormData): Partial<ExperienceRecord> {
   // The marker is always sent by the editor, so removing the last rule still reaches the server as an empty list.
   if (form.has("priceRules.present")) out.priceRules = ruleRows(form);
   if (form.has("blockedDates")) out.blockedDates = [...new Set(lines(str(form, "blockedDates")))];
-  return out as Partial<ExperienceRecord>;
+  return out as Partial<ProductRecord>;
 }
 
 const text = z.string().trim().min(1, "Required.").max(5000);

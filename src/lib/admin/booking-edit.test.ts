@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExperienceRecord } from "../../content/types";
+import type { ProductRecord } from "../../content/types";
 import type { FieldDef } from "../booking/custom-fields";
 import { applyBookingEdit, type Editable } from "./booking-edit";
 
@@ -9,7 +9,7 @@ const exp = {
     package: { label: "Boat", choices: [{ id: "std", label: "Standard" }, { id: "lux", label: "Luxury" }] },
     extras: [{ id: "dj", label: "DJ" }, { id: "cake", label: "Cake" }],
   },
-} as unknown as ExperienceRecord;
+} as unknown as ProductRecord;
 const cur: Editable = { durationId: "2h", packageId: "std", extras: ["dj"], notes: null, custom: { diet: "veg", note: "x" } };
 const input = (p: Partial<Parameters<typeof applyBookingEdit>[2]> = {}) => ({ durationId: "2h", packageId: "std", extras: ["dj"], notes: "", custom: {}, ...p });
 const staff = (k: string): FieldDef => ({ key: k, label: k.toUpperCase(), type: "text", options: [], filledBy: "staff", required: false, enabled: true, experiences: [] });
