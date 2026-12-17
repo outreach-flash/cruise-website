@@ -108,6 +108,7 @@ export function ProductsTable({ experience, rows, canManage }: { experience: str
           ))}
         </TableBody>
       </Table>
+      <p className="m-0 px-5 py-3 text-body-2-regular text-text-tertiary">Featured products show first on the site, then your own, then this order.</p>
       {error && (
         <p role="alert" className="m-0 px-5 py-3 text-caption-1-medium text-text-error-primary">
           {error}

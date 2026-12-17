@@ -9,7 +9,7 @@ import { ScreenPlaceholder } from "@/components/layout/Section";
 import { getBookingFields } from "@/lib/data/booking-fields";
 import { findVisibleProduct, specimenCode } from "@/lib/catalog";
 import { getCatalog, getCatalogEntry } from "@/lib/data/experiences";
-import { fieldsFor } from "@/lib/booking/custom-fields";
+import { guestFieldsFor } from "@/lib/booking/custom-fields";
 import { formatFromPrice } from "@/lib/booking/format";
 
 export async function generateStaticParams() {
@@ -18,12 +18,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/experiences/[slug]/[product]">): Promise<Metadata> {
   const { slug, product: productSlug } = await params;
-  const experience = findVisibleProduct(await getCatalogEntry(slug), productSlug);
-  if (!experience) return {};
+  const product = findVisibleProduct(await getCatalogEntry(slug), productSlug);
+  if (!product) return { robots: { index: false } };
   return {
-    title: `${experience.title} · ${experience.tripType}`,
-    description: experience.overview,
-    openGraph: { images: [{ url: experience.image.src, alt: experience.image.alt }] },
+    title: `${product.title} · ${product.tripType}`,
+    description: product.overview,
+    openGraph: { images: [{ url: product.image.src, alt: product.image.alt }] },
   };
 }
 
@@ -40,19 +40,19 @@ export default function ExperiencePage({ params }: PageProps<"/experiences/[slug
 async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]/[product]">, "params">) {
   const { slug, product: productSlug } = await params;
   const entry = await getCatalogEntry(slug);
-  const experience = findVisibleProduct(entry, productSlug);
-  if (!entry || !experience) notFound();
-  const specimen = specimenCode(entry.products.indexOf(experience));
+  const product = findVisibleProduct(entry, productSlug);
+  if (!entry || !product) notFound();
+  const specimen = specimenCode(entry.products.indexOf(product));
   // Only what the form renders goes to the browser, not whole database rows.
-  const guestFields = fieldsFor(await getBookingFields(), experience.slug, "customer").map(({ key, label, type, options, required }) => ({ key, label, type, options, required }));
+  const guestFields = guestFieldsFor(await getBookingFields(), entry.experience.slug);
 
-  const price = formatFromPrice(experience);
-  const isQuote = experience.bookingMode === "quote";
-  const [lead, ...rest] = experience.gallery.slice(0, 3);
+  const price = formatFromPrice(product);
+  const isQuote = product.bookingMode === "quote";
+  const [lead, ...rest] = product.gallery.slice(0, 3);
   const facts: [string, string][] = [
-    ["Duration", experience.duration],
-    ["Party size", `${experience.options.guests.min}–${experience.options.guests.max} guests`],
-    ["Meeting point", experience.meetingPoint.name],
+    ["Duration", product.duration],
+    ["Party size", `${product.options.guests.min}–${product.options.guests.max} guests`],
+    ["Meeting point", product.meetingPoint.name],
     [price.label, [price.value, price.suffix].filter(Boolean).join(" ")],
   ];
 
@@ -68,7 +68,7 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
             <Link href={entry.products.length > 1 ? entry.href : "/#experiences"} className="hover:text-ink-950">
               {entry.experience.title}
             </Link>{" "}
-            / {experience.title}
+            / {product.title}
           </nav>
 
           <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:grid-rows-2">
@@ -78,12 +78,12 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
             ))}
           </div>
 
-          <p className="eyebrow mb-2 mt-6 text-ink-700">{specimen} · {experience.tripType}</p>
+          <p className="eyebrow mb-2 mt-6 text-ink-700">{specimen} · {product.tripType}</p>
           <h1 id="experience-title" className="display-heading mb-3 text-[clamp(40px,min(5vw,8dvh),72px)]">
-            {experience.title}
+            {product.title}
           </h1>
-          <p className="micro mb-5 text-ink-700">{experience.location}</p>
-          {experience.placeholder && <p className="micro mb-5 text-ink-700">Sample listing — operator details, photos and prices pending</p>}
+          <p className="micro mb-5 text-ink-700">{product.location}</p>
+          {product.placeholder && <p className="micro mb-5 text-ink-700">Sample listing — operator details, photos and prices pending</p>}
 
           <dl className="m-0 grid grid-cols-2 gap-px border border-mist bg-mist md:grid-cols-4">
             {facts.map(([label, value]) => (
@@ -95,9 +95,9 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
           </dl>
 
           <Block title="About this experience">
-            <p className="mb-4 max-w-[62ch] text-[16px] leading-relaxed">{experience.overview}</p>
+            <p className="mb-4 max-w-[62ch] text-[16px] leading-relaxed">{product.overview}</p>
             <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-3 md:gap-6">
-              {experience.highlights.map((highlight) => (
+              {product.highlights.map((highlight) => (
                 <li key={highlight} className="border-t border-ink-950 pt-3 text-[14px] leading-snug">
                   {highlight}
                 </li>
@@ -107,14 +107,14 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
 
           <Block title="What's included">
             <div className="grid gap-6 sm:grid-cols-2">
-              <List title="Included" items={experience.inclusions} mark="+" />
-              <List title="Not included" items={experience.exclusions} mark="–" />
+              <List title="Included" items={product.inclusions} mark="+" />
+              <List title="Not included" items={product.exclusions} mark="–" />
             </div>
           </Block>
 
           <Block title="Schedule">
             <ol className="m-0 max-w-[62ch] list-none p-0">
-              {experience.schedule.map((item) => (
+              {product.schedule.map((item) => (
                 <li key={item.time + item.label} className="grid grid-cols-[96px_1fr] gap-3 border-t border-mist py-2.5 text-[15px]">
                   <span className="micro pt-1 text-ink-700">{item.time}</span>
                   {item.label}
@@ -125,18 +125,18 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
 
           <div className="grid gap-x-12 md:grid-cols-2">
             <Block title="Meeting point">
-              <p className="mb-1 font-display text-[24px] leading-tight">{experience.meetingPoint.name}</p>
-              <p className="micro mb-3 text-ink-700">{experience.meetingPoint.address}</p>
-              <p className="m-0 max-w-[48ch] text-[15px] leading-relaxed">{experience.meetingPoint.instructions}</p>
+              <p className="mb-1 font-display text-[24px] leading-tight">{product.meetingPoint.name}</p>
+              <p className="micro mb-3 text-ink-700">{product.meetingPoint.address}</p>
+              <p className="m-0 max-w-[48ch] text-[15px] leading-relaxed">{product.meetingPoint.instructions}</p>
             </Block>
             <Block title="Good to know">
-              <List items={experience.policies} mark="·" />
+              <List items={product.policies} mark="·" />
             </Block>
           </div>
         </article>
 
         <div className="mt-10 lg:sticky lg:top-[calc(var(--header-h)+16px)] lg:mt-0">
-          <BookingFlow experienceSlug={entry.experience.slug} product={experience} customFields={guestFields} />
+          <BookingFlow experienceSlug={entry.experience.slug} product={product} customFields={guestFields} />
         </div>
       </div>
 

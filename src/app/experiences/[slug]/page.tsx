@@ -11,7 +11,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
   const entry = await getCatalogEntry((await params).slug);
-  if (!entry) return {};
+  if (!entry) return { robots: { index: false } };
   const { experience } = entry;
   return {
     title: `${experience.title} · ${experience.tripType}`,

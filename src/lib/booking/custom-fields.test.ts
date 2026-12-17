@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldsFor, showValue, validateCustomValues, type FieldDef } from "./custom-fields";
+import { fieldsFor, guestFieldsFor, showValue, validateCustomValues, type FieldDef } from "./custom-fields";
 
 const def = (d: Partial<FieldDef>): FieldDef => ({ key: "f", label: "F", type: "text", options: [], filledBy: "customer", required: false, enabled: true, experiences: [], ...d });
 
@@ -31,4 +31,12 @@ describe("validateCustomValues", () => {
 
 describe("showValue", () => {
   it("formats", () => expect([showValue(undefined), showValue(true), showValue(false), showValue(4)]).toEqual(["—", "Yes", "No", "4"]));
+});
+
+describe("guestFieldsFor", () => {
+  it("scopes by the experience slug, so a product page under e1 gets e1's fields", () => {
+    const defs = [def({ key: "diet", required: true, experiences: ["e1"] })];
+    expect(guestFieldsFor(defs, "e1").map((f) => f.key)).toEqual(["diet"]);
+    expect(guestFieldsFor(defs, "p2")).toEqual([]); // the old bug: product slug as scope
+  });
 });

@@ -41,13 +41,15 @@ WARNING: the seed is for first setup only. It uses `INSERT OR REPLACE`, so it re
 
 ## 3b. Products migration (0006/0007)
 
-Instructions only; run each step by hand, in this order:
+Instructions only; run each step by hand, in this order. The build reads only LOCAL D1 (`.wrangler/state`), which is why the build comes before the remote migration: the remote migration must be followed straight away by the deploy.
 
 1. Back up remote D1: `npx wrangler d1 export DB --remote --output <file>`. Note the booking and experience counts.
-2. Apply migrations immediately before deploying: `npx wrangler d1 migrations apply DB --remote`. 0006 adds the new tables and copies the data; 0007 drops columns the old worker still reads, so the old worker breaks between this step and the deploy. Keep the gap short.
-3. Build and deploy (section 4).
-4. Run once: `npx wrangler d1 execute DB --remote --command "UPDATE bookings SET product_slug = experience_slug WHERE product_slug = ''"`. This covers bookings made in the window. Running it twice does no harm.
-5. Verify the counts match the pre-migration ones.
+2. Migrate local D1 and seed it (section 3), so the build sees the new tables and data.
+3. Build: `npx opennextjs-cloudflare build`.
+4. Apply the remote migrations, immediately followed by the deploy: `npx wrangler d1 migrations apply DB --remote`, then `npx opennextjs-cloudflare deploy`. 0006 adds the new tables and copies the data; 0007 drops columns the old worker still reads, so the old worker breaks between these two commands. Keep the gap short.
+5. Run once: `npx wrangler d1 execute DB --remote --command "UPDATE bookings SET product_slug = experience_slug WHERE product_slug = ''"`. This covers bookings made in the window. Running it twice does no harm.
+6. Verify the counts match the pre-migration ones.
+7. In /admin, save any experience once, or toggle one Live off and on, so the cached pages built from local data refresh.
 
 ## 4. Build and deploy
 

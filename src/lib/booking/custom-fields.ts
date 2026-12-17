@@ -29,6 +29,10 @@ export interface FieldDef {
 export const fieldsFor = (defs: FieldDef[], slug: string, filledBy?: FieldDef["filledBy"]) =>
   defs.filter((d) => d.enabled && (!d.experiences.length || d.experiences.includes(slug)) && (!filledBy || d.filledBy === filledBy));
 
+/** Booking fields are scoped by the experience group, never by the product slug. Only what the form renders goes to the browser. */
+export const guestFieldsFor = (defs: FieldDef[], experienceSlug: string) =>
+  fieldsFor(defs, experienceSlug, "customer").map(({ key, label, type, options, required }) => ({ key, label, type, options, required }));
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**

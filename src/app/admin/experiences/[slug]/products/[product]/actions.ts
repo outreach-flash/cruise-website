@@ -19,7 +19,7 @@ import type { UpdateState } from "../../actions";
 const LABELS: Record<string, string> = { tripType: "subtitle", meetingPoint: "meeting point", company: "company" };
 const fieldName = (key: string) => LABELS[key.split(".")[0]] ?? key.split(".")[0];
 
-/** The product, only when it is live in the catalogue and belongs to the experience in the route. */
+/** The product, only when it isn't deleted and belongs to the experience in the route (hidden products pass). */
 async function ownedProduct(experienceSlug: string, slug: string) {
   const record = await getAdminProduct(slug);
   return record && record.experienceSlug === experienceSlug ? record : null;
