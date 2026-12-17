@@ -68,6 +68,15 @@ describe("buildCatalog", () => {
   });
 });
 
+describe("guest data", () => {
+  it("catalog products never expose company or own", () => {
+    const catalog = buildCatalog([exp("a")], [prod("a1", "a", { own: true, company: "Acme" }), prod("a2", "a")]);
+    const all = catalog.flatMap((e) => e.products);
+    expect(all.length).toBeGreaterThan(0);
+    for (const p of all) expect("company" in p || "own" in p).toBe(false);
+  });
+});
+
 describe("findVisibleProduct / specimenCode", () => {
   it("finds visible products only", () => {
     const [entry] = buildCatalog([exp("a")], [prod("a1", "a"), prod("a2", "a", { enabled: false })]);

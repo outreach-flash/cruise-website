@@ -53,7 +53,7 @@ export async function submitBooking(experienceSlug: string, productSlug: string,
         await db.insert(bookings).values({
           reference,
           experienceSlug,
-          productSlug: exp!.slug,
+          productSlug,
           date: data.date,
           time: data.time,
           durationId: data.durationId || null,
