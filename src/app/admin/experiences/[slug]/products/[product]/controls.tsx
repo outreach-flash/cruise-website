@@ -15,10 +15,11 @@ import { Tag, TagGroup } from "@/components/base/tag-group/tag-group";
 import { images } from "@/content/images";
 import type { Choice, ImageAsset, PriceRule } from "@/content/types";
 import { formatDate } from "@/lib/booking/format";
+import { slugify } from "@/lib/admin/slug";
 
 /**
  * Editor controls. Each one renders its own friendly UI and mirrors the result into hidden inputs named exactly like
- * the old plain fields, so `parseExperienceForm` and its validation are unchanged. A disabled control submits nothing,
+ * the old plain fields, so `parseProductForm` and its validation are unchanged. A disabled control submits nothing,
  * which is how the server knows a field is read-only for the role.
  */
 const uid = (() => {
@@ -26,7 +27,6 @@ const uid = (() => {
   return () => ++n;
 })();
 const imageKey = (img: ImageAsset) => Object.entries(images).find(([, lib]) => lib.src === img.src)?.[0] ?? "";
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
 export const Err = ({ id, children }: { id?: string; children?: ReactNode }) =>
   children ? <p id={id} role="alert" className="m-0 mt-1 text-caption-1-medium text-text-error-primary">{children}</p> : null;

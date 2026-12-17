@@ -20,7 +20,7 @@ export function ActionForm({ action, submit, children, className = "flex flex-wr
   const hydrated = useHydrated();
   return (
     <form
-      // Same as ExperienceForm: onSubmit skips React's automatic form reset, so a rejected submit keeps its input.
+      // Same as ProductForm: onSubmit skips React's automatic form reset, so a rejected submit keeps its input.
       action={run}
       onSubmit={(e) => {
         e.preventDefault();

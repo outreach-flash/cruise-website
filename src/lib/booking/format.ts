@@ -1,4 +1,4 @@
-import type { Currency, Experience } from "@/content/types";
+import type { Currency, Product } from "@/content/types";
 
 export function formatMoney(amount: number, currency: Currency = "INR"): string {
   return new Intl.NumberFormat("en-IN", {
@@ -9,7 +9,7 @@ export function formatMoney(amount: number, currency: Currency = "INR"): string 
 }
 
 /** "From ₹6,500 / guest", "Price on request" */
-export function formatFromPrice(experience: Pick<Experience, "price">): { label: string; value: string; suffix?: string } {
+export function formatFromPrice(experience: Pick<Product, "price">): { label: string; value: string; suffix?: string } {
   const { from, unit, currency } = experience.price;
   if (unit === "quote" || from === null) return { label: "Price", value: "On request" };
   return {

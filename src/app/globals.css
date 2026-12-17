@@ -203,6 +203,14 @@
   50% { transform: scaleY(1); opacity: 1; }
 }
 
+/* Specimen cabinet pop-over (used with motion-safe: only) */
+@keyframes cabinet-fade {
+  from { opacity: 0; }
+}
+@keyframes cabinet-rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

@@ -1,4 +1,4 @@
-import type { ExperienceRecord } from "../../content/types";
+import type { GuestProduct } from "../catalog";
 import { dateAvailability } from "./availability";
 import { priceBooking, type PriceSummary } from "./pricing";
 import { bookingRequestSchema, type BookingRequest } from "./schema";
@@ -11,7 +11,7 @@ export const FORM_ERROR = "We couldn't send your request. Please try again.";
 
 
 /** Server-side gate for a booking request: nothing from the client (price, slug, reference) is trusted. */
-export function validateBookingRequest(exp: ExperienceRecord | null, input: unknown, today: string): ValidationResult {
+export function validateBookingRequest(exp: GuestProduct | null, input: unknown, today: string): ValidationResult {
   if (!exp || !exp.enabled) return { ok: false, errors: { form: "This experience isn't available for booking." } };
 
   const parsed = bookingRequestSchema.safeParse(input);

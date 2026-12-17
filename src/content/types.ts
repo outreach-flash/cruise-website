@@ -42,6 +42,7 @@ export interface ExperienceOptions {
   guests: { min: number; max: number; label: string; note?: string };
 }
 
+/** An experience group: home card + Voyage chapter. Its bookable details live on its products. */
 export interface Experience {
   slug: string;
   title: string;
@@ -58,6 +59,25 @@ export interface Experience {
   description: string;
   /** Home Voyage chapter copy */
   chapter: { headline: [string, string]; copy: string; cta: string };
+  image: ImageAsset;
+}
+
+/** An experience group as stored in D1. */
+export type ExperienceRecord = Experience & {
+  enabled: boolean;
+  sortOrder: number;
+  deletedAt: string | null;
+  updatedAt: string;
+};
+
+/** One bookable offering inside an experience. */
+export interface Product {
+  slug: string;
+  title: string;
+  /** Card subtitle */
+  tripType: string;
+  /** Card copy */
+  description: string;
   location: string;
   /** Duration or entry window */
   duration: string;
@@ -89,8 +109,15 @@ export interface PriceRule {
   value: number;
 }
 
-/** An experience as stored in D1: content plus admin-controlled availability. */
-export type ExperienceRecord = Experience & {
+/** A product as stored in D1: content plus admin-controlled availability. */
+export type ProductRecord = Product & {
+  experienceSlug: string;
+  /** Admin-only: the company that runs it. Never shown to guests. */
+  company: string;
+  /** Admin-only: true when The Waterline runs it. Never shown to guests. */
+  own: boolean;
+  featured: boolean;
+  deletedAt: string | null;
   enabled: boolean;
   sortOrder: number;
   bookingOpensOn: string | null;

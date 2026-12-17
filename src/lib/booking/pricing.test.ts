@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Experience, PriceRule } from "../../content/types";
+import type { Product, PriceRule } from "../../content/types";
 import { priceBooking, ruleFor } from "./pricing";
 
 const rule = (r: Partial<PriceRule>): PriceRule => ({ id: "r", label: "New Year", from: "2026-12-31", to: "2027-01-01", kind: "percent", value: 30, ...r });
 const exp = (priceRules: PriceRule[], unit: "per_guest" | "per_charter" | "quote" = "per_guest") =>
-  ({ price: { from: unit === "quote" ? null : 100, unit, currency: "INR" }, options: { guests: { min: 1, max: 9, label: "" }, times: [], timeLabel: "" }, priceRules }) as unknown as Experience & { priceRules: PriceRule[] };
+  ({ price: { from: unit === "quote" ? null : 100, unit, currency: "INR" }, options: { guests: { min: 1, max: 9, label: "" }, times: [], timeLabel: "" }, priceRules }) as unknown as Product & { priceRules: PriceRule[] };
 const sel = (date: string) => ({ date, time: "", durationId: "", packageId: "", extras: [], guests: 2 });
 const total = (e: ReturnType<typeof exp>, date: string) => {
   const s = priceBooking(e, sel(date));

@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { experienceWarnings, nextBookable, percentChange, waiting } from "./dashboard";
+import { productWarnings, nextBookable, percentChange, waiting } from "./dashboard";
 
 const base = { enabled: true, placeholder: false, bookingOpensOn: null, bookingClosesOn: null, blockedDates: [] as string[] };
 
-describe("experienceWarnings", () => {
-  it("is quiet for a healthy experience", () => expect(experienceWarnings(base, "2026-06-01")).toEqual([]));
+describe("productWarnings", () => {
+  it("is quiet for a healthy experience", () => expect(productWarnings(base, "2026-06-01")).toEqual([]));
   it("flags a switched-off experience without also flagging dates", () =>
-    expect(experienceWarnings({ ...base, enabled: false }, "2026-06-01")).toEqual(["Switched off, hidden from the public site"]));
+    expect(productWarnings({ ...base, enabled: false }, "2026-06-01")).toEqual(["Switched off, hidden from the public site"]));
   it("flags when the booking window has closed", () =>
-    expect(experienceWarnings({ ...base, bookingClosesOn: "2026-05-31" }, "2026-06-01")).toEqual(["No bookable dates in the next 30 days"]));
+    expect(productWarnings({ ...base, bookingClosesOn: "2026-05-31" }, "2026-06-01")).toEqual(["No bookable dates in the next 30 days"]));
   it("flags when the window opens beyond the horizon", () =>
-    expect(experienceWarnings({ ...base, bookingOpensOn: "2026-09-01" }, "2026-06-01")).toHaveLength(1));
-  it("flags placeholder content", () => expect(experienceWarnings({ ...base, placeholder: true }, "2026-06-01")).toEqual(["Still showing placeholder content"]));
+    expect(productWarnings({ ...base, bookingOpensOn: "2026-09-01" }, "2026-06-01")).toHaveLength(1));
+  it("flags placeholder content", () => expect(productWarnings({ ...base, placeholder: true }, "2026-06-01")).toEqual(["Still showing placeholder content"]));
 });
 
 describe("waiting", () => {
