@@ -19,7 +19,7 @@ import { slugify } from "@/lib/admin/slug";
 
 /**
  * Editor controls. Each one renders its own friendly UI and mirrors the result into hidden inputs named exactly like
- * the old plain fields, so `parseExperienceForm` and its validation are unchanged. A disabled control submits nothing,
+ * the old plain fields, so `parseProductForm` and its validation are unchanged. A disabled control submits nothing,
  * which is how the server knows a field is read-only for the role.
  */
 const uid = (() => {

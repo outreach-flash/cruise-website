@@ -9,7 +9,7 @@ import type { ExperienceRecord, ImageAsset } from "@/content/types";
 import { images } from "@/content/images";
 import { useHydrated } from "@/lib/useHydrated";
 import type { UpdateState } from "./actions";
-import { Err, MainPhoto } from "./controls";
+import { Err, MainPhoto } from "./products/[product]/controls";
 
 const imageKey = (img: ImageAsset) => Object.entries(images).find(([, lib]) => lib.src === img.src)?.[0] ?? "";
 

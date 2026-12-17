@@ -13,7 +13,7 @@ export const EDITOR_EXPERIENCE_FIELDS: readonly string[] = [
 
 // `options` (choice labels and prices together) is owner-only: editors cannot edit choices this round.
 export const EDITOR_PRODUCT_FIELDS: readonly string[] = [
-  "title", "tripType", "shortName", "meta", "description", "chapter", "location", "duration",
+  "title", "tripType", "description", "location", "duration",
   "highlight", "overview", "highlights", "schedule", "inclusions", "exclusions", "meetingPoint",
   "policies", "image", "gallery",
 ];

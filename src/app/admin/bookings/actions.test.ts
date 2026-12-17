@@ -100,6 +100,12 @@ describe("setBookingStatus", () => {
     expect(await setBookingStatus(REF, undefined, form([["status", "forwarded"]]))).toEqual({ ok: true, message: "Status saved." });
     expect(batch).toHaveBeenCalledOnce();
   });
+  it("saving an unchanged out-of-list status is a no-op", async () => {
+    own = false;
+    row = { ...row, status: "contacted" }; // the product was switched to partner after this booking was made
+    expect(await setBookingStatus(REF, undefined, form([["status", "contacted"]]))).toEqual({ ok: true, message: "Status saved." });
+    expect(batch).not.toHaveBeenCalled();
+  });
   it("treats a deleted booking as not found", async () => {
     row = undefined; // the query filters deleted rows, so none comes back
     expect(await setBookingStatus(REF, undefined, form([["status", "contacted"]]))).toEqual({ ok: false, message: "Booking not found." });

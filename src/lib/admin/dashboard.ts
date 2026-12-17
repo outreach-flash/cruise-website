@@ -4,8 +4,8 @@ import { addDays } from "./booking-stats";
 
 type Health = Pick<ProductRecord, "enabled" | "placeholder" | "bookingOpensOn" | "bookingClosesOn" | "blockedDates">;
 
-/** Soft warnings (never errors) for one experience; an empty list means nothing to look at. */
-export function experienceWarnings(exp: Health, today: string, horizonDays = 30): string[] {
+/** Soft warnings (never errors) for one product; an empty list means nothing to look at. */
+export function productWarnings(exp: Health, today: string, horizonDays = 30): string[] {
   const out: string[] = [];
   if (!exp.enabled) out.push("Switched off, hidden from the public site");
   else if (!Array.from({ length: horizonDays }, (_, i) => addDays(today, i)).some((d) => dateAvailability(exp, d, today) === "ok"))

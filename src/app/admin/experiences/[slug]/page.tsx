@@ -17,6 +17,13 @@ import { RollNumber } from "../../RollNumber";
 import { DeleteConfirm } from "../../DeleteConfirm";
 import { GroupForm } from "./GroupForm";
 import { LiveSwitch } from "./LiveSwitch";
+import { ProductsTable } from "./ProductsTable";
+import { ActionForm } from "../../ActionForm";
+import { Input } from "@/components/base/input/input";
+import { Segmented } from "./products/[product]/controls";
+import { createProduct } from "./products/[product]/actions";
+import { productWarnings } from "@/lib/admin/dashboard";
+import { formatFromPrice } from "@/lib/booking/format";
 import { BackLink } from "../../BackLink";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { RiExternalLinkLine } from "@remixicon/react";
@@ -61,6 +68,7 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
   const { slug } = await params;
   const [record, productList] = await Promise.all([getAdminExperience(slug), getAdminProducts(slug)]);
   if (!record) notFound();
+  const canManageProducts = ability.can("manage", "Product");
   const editable = EDITOR_EXPERIENCE_FIELDS.filter((field) => ability.can("update", "Experience", field));
 
   // Two narrow reads for the header, only for staff who may see bookings: awaiting-reply count and trips in the next 30 days.
@@ -115,14 +123,22 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
         <GroupForm record={record} editable={editable} action={updateExperience.bind(null, slug)} undo={restoreExperience.bind(null, slug)} />
       </Card>
 
-      {/* Placeholder: the products table replaces this list. */}
       <Card title="Products" className="adm-rise mt-4">
-        <ul className="adm-card-body m-0 grid list-none gap-1 p-0 text-body-regular text-text-secondary">
-          {productList.length === 0 && <li>No products yet.</li>}
-          {productList.map((p) => (
-            <li key={p.slug}>{p.title}</li>
-          ))}
-        </ul>
+        <ProductsTable
+          experience={slug}
+          canManage={canManageProducts}
+          rows={productList.map((p) => ({
+            slug: p.slug, title: p.title, company: p.company, own: p.own, featured: p.featured, enabled: p.enabled,
+            from: formatFromPrice(p).value, warnings: productWarnings(p, today),
+          }))}
+        />
+        {canManageProducts && (
+          <ActionForm action={createProduct.bind(null, slug)} submit="Create product" className="adm-card-body flex flex-wrap items-end gap-3 border-t border-separator-border">
+            <Input name="title" label="New product" placeholder="e.g. Harbour Supper" isRequired />
+            <Input name="company" label="Company" placeholder="Who runs it" isRequired />
+            <Segmented name="own" label="Run by" defaultValue="true" options={[{ value: "true", label: "Own" }, { value: "false", label: "Partner" }]} />
+          </ActionForm>
+        )}
       </Card>
 
       {ability.can("manage", "Experience") && (

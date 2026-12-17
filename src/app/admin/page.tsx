@@ -8,7 +8,7 @@ import { bookings } from "@/db/schema";
 import { defineAbilityFor } from "@/lib/auth/ability";
 import { requireStaff } from "@/lib/auth/dal";
 import { addDays } from "@/lib/admin/booking-stats";
-import { experienceWarnings, percentChange, waiting } from "@/lib/admin/dashboard";
+import { productWarnings, percentChange, waiting } from "@/lib/admin/dashboard";
 import { formatDate } from "@/lib/booking/format";
 import { getAdminExperiences, getAdminProducts } from "@/lib/data/experiences";
 import { Badge, Card, LOADING, PageHeader } from "./components";
@@ -38,7 +38,7 @@ async function Dashboard() {
   const live = experiences.filter((x) => x.enabled).length;
   // Health is a product property (dates, placeholder), so flag products and link to their experience.
   const products = (await Promise.all(experiences.map(async (x) => (await getAdminProducts(x.slug)).map((p) => ({ x, p }))))).flat();
-  const flagged = products.map(({ x, p }) => ({ x, p, warnings: experienceWarnings(p, today) })).filter((f) => f.warnings.length > 0);
+  const flagged = products.map(({ x, p }) => ({ x, p, warnings: productWarnings(p, today) })).filter((f) => f.warnings.length > 0);
 
   const health = <HealthCard items={flagged.map(({ x, p, warnings }) => ({ slug: x.slug, title: `${x.title} · ${p.title}`, warnings }))} total={products.length} />;
 

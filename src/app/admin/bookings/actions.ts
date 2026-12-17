@@ -31,10 +31,11 @@ export async function setBookingStatus(reference: string, _prev: ActionState, fo
     .where(and(eq(bookings.reference, parsed.data.reference), isNull(bookings.deletedAt)))
     .limit(1);
   if (!row) return { ok: false, message: "Booking not found." };
+  // Unchanged is a no-op even if the status is outside today's list (the own flag can change after a booking is made).
+  if (row.status === parsed.data.status) return { ok: true, message: "Status saved." };
   // A product that cannot be found at all is treated as own.
   const product = await getProductAnyState(productKey(row));
   if (!statusesFor(product?.own ?? true).includes(parsed.data.status)) return { ok: false, message: "Choose a valid status." };
-  if (row.status === parsed.data.status) return { ok: true, message: "Status saved." };
 
   const at = new Date().toISOString();
   await db.batch([

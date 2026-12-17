@@ -12,7 +12,7 @@ import { getBookingFields } from "@/lib/data/booking-fields";
 import { productKey, statusOptions } from "@/lib/admin/booking-status";
 import { getExperienceAnyState, getProductAnyState } from "@/lib/data/experiences";
 import { ActionForm } from "../../ActionForm";
-import { Segmented } from "../../experiences/[slug]/controls";
+import { Segmented } from "../../experiences/[slug]/products/[product]/controls";
 import { StatusSelect } from "../StatusSelect";
 import { CustomFieldInput, ExtrasChecks, NotesField } from "./EditFields";
 import { BackLink } from "../../BackLink";

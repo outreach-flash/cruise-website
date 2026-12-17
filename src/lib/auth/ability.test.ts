@@ -31,6 +31,7 @@ describe("editor", () => {
     expect(EDITOR_EXPERIENCE_FIELDS).toEqual(["title", "tripType", "shortName", "meta", "description", "chapter", "image", "time", "index"]);
     expect(EDITOR_PRODUCT_FIELDS).toContain("gallery");
     expect(EDITOR_PRODUCT_FIELDS).not.toContain("price");
+    for (const f of ["chapter", "shortName", "meta"]) expect(EDITOR_PRODUCT_FIELDS).not.toContain(f);
   });
   it("cannot create, delete, move or switch groups live", () => {
     expect(editor.can("manage", "Experience")).toBe(false);
@@ -49,6 +50,10 @@ describe("pickPermitted", () => {
   const input = { title: "x", price: { from: 1 }, enabled: false };
   it("drops fields an editor may not update", () => {
     expect(pickPermitted(editor, "update", "Experience", input)).toEqual({ title: "x" });
+  });
+  it("editor cannot update featured, own, company, enabled or price on Product", () => {
+    const product = { title: "x", featured: true, own: true, company: "Acme", enabled: true, price: { from: 1 } };
+    expect(pickPermitted(editor, "update", "Product", product)).toEqual({ title: "x" });
   });
   it("keeps every field for an owner", () => {
     expect(pickPermitted(owner, "update", "Experience", input)).toEqual(input);
