@@ -39,6 +39,16 @@ npx wrangler d1 execute DB --remote --file scripts/seed-experiences.sql
 
 WARNING: the seed is for first setup only. It uses `INSERT OR REPLACE`, so it resets every experience's enabled flag, booking window and blocked dates (and any edited wording or prices). Never run it against live data after launch. Make later changes in /admin.
 
+## 3b. Products migration (0006/0007)
+
+Instructions only; run each step by hand, in this order:
+
+1. Back up remote D1: `npx wrangler d1 export DB --remote --output <file>`. Note the booking and experience counts.
+2. Apply migrations immediately before deploying: `npx wrangler d1 migrations apply DB --remote`. 0006 adds the new tables and copies the data; 0007 drops columns the old worker still reads, so the old worker breaks between this step and the deploy. Keep the gap short.
+3. Build and deploy (section 4).
+4. Run once: `npx wrangler d1 execute DB --remote --command "UPDATE bookings SET product_slug = experience_slug WHERE product_slug = ''"`. This covers bookings made in the window. Running it twice does no harm.
+5. Verify the counts match the pre-migration ones.
+
 ## 4. Build and deploy
 
 ```
