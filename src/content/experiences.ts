@@ -1,6 +1,6 @@
 // Seed source only: scripts/seed-experiences.ts copies this into D1. The site reads D1, not this file.
 import { images } from "./images";
-import type { Product } from "./types";
+import type { Experience, Product } from "./types";
 
 /**
  * SAMPLE LISTINGS — placeholder content until the operator supplies approved
@@ -13,7 +13,7 @@ const standardPolicies = [
   "Please arrive 20 minutes before the listed time.",
 ];
 
-export const experiences: Product[] = [
+export const experiences: (Experience & Product)[] = [
   // ───────────────────────────── Yachts (quote) ─────────────────────────────
   {
     slug: "the-aurelia",
