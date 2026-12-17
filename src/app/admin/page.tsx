@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, count, eq, gte, lte, ne } from "drizzle-orm";
+import { and, asc, count, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
@@ -10,7 +10,7 @@ import { requireStaff } from "@/lib/auth/dal";
 import { addDays } from "@/lib/admin/booking-stats";
 import { experienceWarnings, percentChange, waiting } from "@/lib/admin/dashboard";
 import { formatDate } from "@/lib/booking/format";
-import { getExperiences } from "@/lib/data/experiences";
+import { getAdminExperiences, getAdminProducts } from "@/lib/data/experiences";
 import { Badge, Card, LOADING, PageHeader } from "./components";
 import { DashboardCharts } from "./DashboardCharts";
 import { HealthCard } from "./HealthCard";
@@ -32,13 +32,15 @@ const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 async function Dashboard() {
   const user = await requireStaff();
   const canSeeBookings = defineAbilityFor(user).can("read", "Booking");
-  const experiences = await getExperiences({ includeDisabled: true });
+  const experiences = await getAdminExperiences();
   const now = new Date().getTime();
   const today = todayISO(new Date(now));
   const live = experiences.filter((x) => x.enabled).length;
-  const flagged = experiences.map((x) => ({ x, warnings: experienceWarnings(x, today) })).filter((f) => f.warnings.length > 0);
+  // Health is a product property (dates, placeholder), so flag products and link to their experience.
+  const products = (await Promise.all(experiences.map(async (x) => (await getAdminProducts(x.slug)).map((p) => ({ x, p }))))).flat();
+  const flagged = products.map(({ x, p }) => ({ x, p, warnings: experienceWarnings(p, today) })).filter((f) => f.warnings.length > 0);
 
-  const health = <HealthCard items={flagged.map(({ x, warnings }) => ({ slug: x.slug, title: x.title, warnings }))} total={experiences.length} />;
+  const health = <HealthCard items={flagged.map(({ x, p, warnings }) => ({ slug: x.slug, title: `${x.title} · ${p.title}`, warnings }))} total={products.length} />;
 
   if (!canSeeBookings) {
     return (
@@ -58,21 +60,21 @@ async function Dashboard() {
   const db = await getDb();
   // Narrow reads: counts and 6-row lists in SQL; chart events only for the last 12 months plus a day (the chart's longest preset).
   const [[{ waitingCount }], queue, trips, rawEvents] = await Promise.all([
-    db.select({ waitingCount: count() }).from(bookings).where(eq(bookings.status, "new")),
+    db.select({ waitingCount: count() }).from(bookings).where(and(eq(bookings.status, "new"), isNull(bookings.deletedAt))),
     db
       .select({ reference: bookings.reference, name: bookings.contactName, slug: bookings.experienceSlug, date: bookings.date, guests: bookings.guests, createdAt: bookings.createdAt })
       .from(bookings)
-      .where(eq(bookings.status, "new"))
+      .where(and(eq(bookings.status, "new"), isNull(bookings.deletedAt)))
       .orderBy(asc(bookings.createdAt))
       .limit(6),
     db
       .select({ reference: bookings.reference, name: bookings.contactName, slug: bookings.experienceSlug, date: bookings.date, guests: bookings.guests, status: bookings.status })
       .from(bookings)
-      .where(and(gte(bookings.date, today), lte(bookings.date, addDays(today, 7)), ne(bookings.status, "cancelled")))
+      .where(and(gte(bookings.date, today), lte(bookings.date, addDays(today, 7)), ne(bookings.status, "cancelled"), isNull(bookings.deletedAt)))
       .orderBy(asc(bookings.date))
       .limit(6),
     // shortcut: a custom chart range older than 13 months shows nothing; widen this window if that ever matters.
-    db.select({ c: bookings.createdAt, s: bookings.status, e: bookings.experienceSlug }).from(bookings).where(gte(bookings.createdAt, addDays(today, -400))),
+    db.select({ c: bookings.createdAt, s: bookings.status, e: bookings.experienceSlug }).from(bookings).where(and(gte(bookings.createdAt, addDays(today, -400)), isNull(bookings.deletedAt))),
   ]);
   // Stored times are UTC; the charts and week counts group by India day.
   const events = rawEvents.map((x) => ({ ...x, c: localStamp(x.c) }));

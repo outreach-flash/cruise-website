@@ -1,17 +1,18 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { BOOKING_STATUSES, bookingEvents, bookings } from "@/db/schema";
 import { applyBookingEdit } from "@/lib/admin/booking-edit";
+import { productKey, statusesFor } from "@/lib/admin/booking-status";
 import { requireAbility } from "@/lib/auth/dal";
 import { fieldsFor } from "@/lib/booking/custom-fields";
 import { formatMoney } from "@/lib/booking/format";
 import { priceBooking, type PriceSummary } from "@/lib/booking/pricing";
 import { getBookingFields } from "@/lib/data/booking-fields";
-import { getExperience } from "@/lib/data/experiences";
+import { getProductAnyState } from "@/lib/data/experiences";
 import type { ActionState } from "../ActionForm";
 
 const REFERENCE = /^WL-[A-Z0-9]{6}$/;
@@ -24,8 +25,15 @@ export async function setBookingStatus(reference: string, _prev: ActionState, fo
   if (!parsed.success) return { ok: false, message: "Choose a valid status." };
 
   const db = await getDb();
-  const [row] = await db.select({ id: bookings.id, status: bookings.status }).from(bookings).where(eq(bookings.reference, parsed.data.reference)).limit(1);
+  const [row] = await db
+    .select({ id: bookings.id, status: bookings.status, productSlug: bookings.productSlug, experienceSlug: bookings.experienceSlug })
+    .from(bookings)
+    .where(and(eq(bookings.reference, parsed.data.reference), isNull(bookings.deletedAt)))
+    .limit(1);
   if (!row) return { ok: false, message: "Booking not found." };
+  // A product that cannot be found at all is treated as own.
+  const product = await getProductAnyState(productKey(row));
+  if (!statusesFor(product?.own ?? true).includes(parsed.data.status)) return { ok: false, message: "Choose a valid status." };
   if (row.status === parsed.data.status) return { ok: true, message: "Status saved." };
 
   const at = new Date().toISOString();
@@ -47,8 +55,8 @@ export async function updateBooking(reference: string, _prev: ActionState, form:
   if (!REFERENCE.test(reference)) return { ok: false, message: "Booking not found." };
 
   const db = await getDb();
-  const [b] = await db.select().from(bookings).where(eq(bookings.reference, reference)).limit(1);
-  const exp = b && (await getExperience(b.experienceSlug, { includeDisabled: true }));
+  const [b] = await db.select().from(bookings).where(and(eq(bookings.reference, reference), isNull(bookings.deletedAt))).limit(1);
+  const exp = b && (await getProductAnyState(productKey(b)));
   if (!b || !exp) return { ok: false, message: "Booking not found." };
 
   const staffFields = fieldsFor(await getBookingFields(), b.experienceSlug, "staff");
@@ -83,4 +91,22 @@ export async function updateBooking(reference: string, _prev: ActionState, form:
   ]);
   refresh();
   return { ok: true, message: `Saved ${changes.length} ${changes.length === 1 ? "change" : "changes"}.` };
+}
+
+/** Owner only. Soft delete: the row stays, hidden from every list and page. */
+export async function deleteBooking(reference: string): Promise<ActionState> {
+  const { user } = await requireAbility("manage", "Booking");
+  if (!REFERENCE.test(reference)) return { ok: false, message: "Booking not found." };
+
+  const db = await getDb();
+  const [row] = await db.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.reference, reference), isNull(bookings.deletedAt))).limit(1);
+  if (!row) return { ok: false, message: "Booking not found." };
+
+  const at = new Date().toISOString();
+  await db.batch([
+    db.update(bookings).set({ deletedAt: at, updatedAt: at }).where(eq(bookings.id, row.id)),
+    db.insert(bookingEvents).values({ bookingId: row.id, at, actorId: user.id, actorName: user.name, changes: [{ field: "Deleted", from: null, to: at }] }),
+  ]);
+  refresh();
+  return { ok: true, message: "Booking deleted." };
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAbility } from "@/lib/auth/dal";
 import { getBookingFields } from "@/lib/data/booking-fields";
-import { getExperiences } from "@/lib/data/experiences";
+import { getAdminExperiences } from "@/lib/data/experiences";
 import { ActionForm } from "../ActionForm";
 import { Badge, Card, LOADING, PageHeader } from "../components";
 import { createBookingField, updateBookingField } from "./actions";
@@ -27,7 +27,7 @@ export default function BookingFieldsPage() {
 
 async function Fields() {
   await requireAbility("manage", "BookingField");
-  const [fields, exps] = await Promise.all([getBookingFields(), getExperiences({ includeDisabled: true })]);
+  const [fields, exps] = await Promise.all([getBookingFields(), getAdminExperiences()]);
   const experiences = exps.map((e) => ({ slug: e.slug, title: e.title }));
   const typeLabel = new Map<string, string>(FIELD_TYPE_LABELS);
 

@@ -32,6 +32,7 @@ export function Card({ title, aside, children, className }: { title?: string; as
 const TONE: Record<string, { color: ChipColor; label?: string }> = {
   new: { color: "orange" },
   contacted: { color: "blue" },
+  forwarded: { color: "purple" },
   confirmed: { color: "lime" },
   cancelled: { color: "gray" },
   on: { color: "lime", label: "On" },

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { BOOKING_STATUSES } from "@/db/schema";
 import { formatDate } from "@/lib/booking/format";
 import { Card } from "./components";
 import { type BookingEvent, type RangeKey, countByBucket, inRange, resolveRange, tally } from "@/lib/admin/booking-stats";
@@ -89,7 +90,7 @@ export function DashboardCharts({ events, today, experiences }: DashboardProps) 
               <Charts
                 key={`s${range.from}|${range.to}`}
                 view="status"
-                rows={(["new", "contacted", "confirmed", "cancelled"] as const).map((s) => ({ label: s[0].toUpperCase() + s.slice(1), value: byStatus.get(s) ?? 0, status: s }))}
+                rows={BOOKING_STATUSES.map((s) => ({ label: s[0].toUpperCase() + s.slice(1), value: byStatus.get(s) ?? 0, status: s }))}
               />
             )}
           </div>

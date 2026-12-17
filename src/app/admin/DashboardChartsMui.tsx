@@ -14,6 +14,7 @@ const COPPER = "#905b31";
 const STATUS_COLOR = {
   new: "#905b31",
   contacted: "#3f7d99",
+  forwarded: "#6f5a99",
   confirmed: "#2d7a55",
   cancelled: "#8a9ca4",
 } as const;

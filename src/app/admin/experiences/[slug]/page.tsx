@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { and, count, eq, gte, lte, ne } from "drizzle-orm";
+import { and, count, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
 import { addDays } from "@/lib/admin/booking-stats";
@@ -76,11 +76,11 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
   if (showBookings) {
     const db = await getDb();
     const [[a], [u]] = await Promise.all([
-      db.select({ n: count() }).from(bookings).where(and(eq(bookings.experienceSlug, slug), eq(bookings.status, "new"))),
+      db.select({ n: count() }).from(bookings).where(and(eq(bookings.experienceSlug, slug), eq(bookings.status, "new"), isNull(bookings.deletedAt))),
       db
         .select({ n: count() })
         .from(bookings)
-        .where(and(eq(bookings.experienceSlug, slug), ne(bookings.status, "cancelled"), gte(bookings.date, today), lte(bookings.date, addDays(today, 30)))),
+        .where(and(eq(bookings.experienceSlug, slug), ne(bookings.status, "cancelled"), gte(bookings.date, today), lte(bookings.date, addDays(today, 30)), isNull(bookings.deletedAt))),
     ]);
     awaiting = a?.n ?? 0;
     upcoming = u?.n ?? 0;

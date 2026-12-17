@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { BOOKING_STATUSES, bookingEvents, bookings } from "@/db/schema";
+import { bookingEvents, bookings } from "@/db/schema";
 import { requireAbility } from "@/lib/auth/dal";
 import { fieldsFor, showValue } from "@/lib/booking/custom-fields";
 import { formatDate, formatMoney } from "@/lib/booking/format";
 import { getBookingFields } from "@/lib/data/booking-fields";
-import { getExperience } from "@/lib/data/experiences";
+import { productKey, statusOptions } from "@/lib/admin/booking-status";
+import { getExperienceAnyState, getProductAnyState } from "@/lib/data/experiences";
 import { ActionForm } from "../../ActionForm";
 import { Segmented } from "../../experiences/[slug]/controls";
 import { StatusSelect } from "../StatusSelect";
 import { CustomFieldInput, ExtrasChecks, NotesField } from "./EditFields";
 import { BackLink } from "../../BackLink";
 import { setBookingStatus, updateBooking } from "../actions";
+import { DeleteBooking } from "./DeleteBooking";
 import { Badge, Card, LOADING, formatStamp } from "../../components";
 
 export const metadata: Metadata = { title: "Booking" };
@@ -59,17 +61,19 @@ function Row({ label, locked, children }: { label: string; locked?: boolean; chi
 
 async function Booking({ params }: Pick<PageProps<"/admin/bookings/[reference]">, "params">) {
   const { ability } = await requireAbility("read", "Booking");
+  const canDelete = ability.can("manage", "Booking");
   const canEdit = ability.can("update", "Booking");
   const { reference } = await params;
   const db = await getDb();
-  const [b] = await db.select().from(bookings).where(eq(bookings.reference, reference)).limit(1);
+  const [b] = await db.select().from(bookings).where(and(eq(bookings.reference, reference), isNull(bookings.deletedAt))).limit(1);
   if (!b) notFound();
-  const [exp, defs, events] = await Promise.all([
-    getExperience(b.experienceSlug, { includeDisabled: true }),
+  const [product, expRecord, defs, events] = await Promise.all([
+    getProductAnyState(productKey(b)),
+    getExperienceAnyState(b.experienceSlug),
     getBookingFields(),
     db.select().from(bookingEvents).where(eq(bookingEvents.bookingId, b.id)).orderBy(desc(bookingEvents.at)).limit(30),
   ]);
-  const options = exp?.options;
+  const options = product?.options;
   const durations = options?.durations ?? [];
   const pkg = options?.package;
   const extras = options?.extras ?? [];
@@ -84,14 +88,17 @@ async function Booking({ params }: Pick<PageProps<"/admin/bookings/[reference]">
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="m-0 text-title-1-medium text-text-primary">{b.reference}</h1>
         <Badge tone={b.status} />
-        <span className="text-text-secondary">{exp?.title ?? b.experienceSlug}</span>
+        <span className="text-text-secondary">{expRecord?.title ?? b.experienceSlug}{product && ` · ${product.title}`}</span>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid gap-4">
           <Card title="Booked details" aside={<span className="text-caption-1-medium text-text-secondary">Fixed once booked</span>}>
             <dl className="adm-card-body m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
               <Row label="Experience" locked>
-                {exp?.title ?? b.experienceSlug}
+                {expRecord?.title ?? b.experienceSlug}
+              </Row>
+              <Row label="Product" locked>
+                {product?.title ?? b.productSlug}
               </Row>
               <Row label="Date" locked>
                 {formatDate(b.date)} · {b.time}
@@ -160,9 +167,10 @@ async function Booking({ params }: Pick<PageProps<"/admin/bookings/[reference]">
           <Card title="Status">
             <div className="adm-card-body">
               <ActionForm action={setBookingStatus.bind(null, b.reference)} submit="Save status" className="grid gap-3">
-                <StatusSelect defaultValue={b.status} options={BOOKING_STATUSES} disabled={!canEdit} />
+                <StatusSelect defaultValue={b.status} options={statusOptions(b.status, product?.own ?? true)} disabled={!canEdit} />
               </ActionForm>
             </div>
+            {canDelete && <DeleteBooking reference={b.reference} />}
           </Card>
           <Card title="Price">
             <ul className="adm-card-body m-0 grid list-none gap-2">
