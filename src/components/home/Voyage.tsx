@@ -7,7 +7,7 @@ import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
 import { useScrollTo } from "@/components/motion/SmoothScroll";
-import type { Product } from "@/content/types";
+import type { CatalogEntry } from "@/lib/catalog";
 import { resolveChapterTimes, chapterTargetTime } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
@@ -32,7 +32,8 @@ const VIGNETTE =
  * Background switches between a scroll-driven video and per-experience images
  * via USE_VIDEO_BACKGROUND. Reduced motion: four static full-viewport panels.
  */
-export function Voyage({ experiences }: { experiences: Product[] }) {
+export function Voyage({ entries }: { entries: CatalogEntry[] }) {
+  const experiences = entries.map((entry) => entry.experience);
   const count = experiences.length;
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -230,7 +231,7 @@ export function Voyage({ experiences }: { experiences: Product[] }) {
                 inert={active !== index}
                 className={clsx("col-start-1 row-start-1", index > 0 && "invisible opacity-0")}
               >
-                <ChapterCopy experience={experience} />
+                <ChapterCopy experience={experience} href={entries[index].href} />
               </article>
             ))}
           </div>
@@ -269,7 +270,7 @@ export function Voyage({ experiences }: { experiences: Product[] }) {
 
       {/* Reduced motion: four static viewport panels */}
       <div className="hidden motion-reduce:block">
-        {experiences.map((experience) => (
+        {experiences.map((experience, index) => (
           <div key={experience.slug} className="screen-section isolate flex flex-col justify-end section-pad pb-[12dvh]">
             <Image
               src={experience.image.src}
@@ -281,7 +282,7 @@ export function Voyage({ experiences }: { experiences: Product[] }) {
             />
             <div className={clsx("absolute inset-0 -z-10", VIGNETTE)} aria-hidden="true" />
             <div className="max-w-[590px]">
-              <ChapterCopy experience={experience} />
+              <ChapterCopy experience={experience} href={entries[index].href} />
             </div>
           </div>
         ))}
@@ -290,7 +291,7 @@ export function Voyage({ experiences }: { experiences: Product[] }) {
   );
 }
 
-function ChapterCopy({ experience }: { experience: Product }) {
+function ChapterCopy({ experience, href }: { experience: CatalogEntry["experience"]; href: string }) {
   return (
     <>
       <p className="mb-[clamp(12px,2.8dvh,26px)] text-[13px] tracking-[0.1em] max-md:text-[11px]">
@@ -304,7 +305,7 @@ function ChapterCopy({ experience }: { experience: Product }) {
       <p className="mb-[clamp(10px,2.6dvh,24px)] max-w-[400px] text-[16px] leading-[1.65] max-md:max-w-[340px] max-md:text-[14px]">
         {experience.chapter.copy}
       </p>
-      <Link href={`/experiences/${experience.slug}`} className="text-link text-white hover:text-brass max-md:text-[11px]">
+      <Link href={href} className="text-link text-white hover:text-brass max-md:text-[11px]">
         {experience.chapter.cta} <span aria-hidden="true">→</span>
       </Link>
     </>

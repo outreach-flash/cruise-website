@@ -20,14 +20,14 @@ export const viewport: Viewport = {
   themeColor: "#102e3c",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${unna.variable} ${quattrocento.variable}`}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />} modal={modal}>
           {children}
         </SiteChrome>
       </body>

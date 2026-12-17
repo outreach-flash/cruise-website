@@ -1,17 +1,12 @@
-import { connection } from "next/server";
 import { CardRail } from "@/components/experience/CardRail";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
 import { Section } from "@/components/layout/Section";
 import { Reveal } from "@/components/motion/Reveal";
-import { getExperiences } from "@/lib/data/experiences";
 import { formatFromPrice } from "@/lib/booking/format";
+import type { CatalogEntry } from "@/lib/catalog";
 
-/** Home "four doors": one card per experience, leading straight to its booking page. */
-export async function ExperienceCollection() {
-  // Render per request from the "use cache" entry. A fully static page must be re-prerendered after
-  // updateTag("experiences"), and that runtime re-prerender hangs on Workers (500 on "/").
-  await connection();
-  const experiences = await getExperiences();
+/** Home "four doors": one card per experience, leading to its product page (one product) or its cabinet. */
+export function ExperienceCollection({ entries }: { entries: CatalogEntry[] }) {
   return (
     <Section
       id="experiences"
@@ -40,10 +35,10 @@ export async function ExperienceCollection() {
       </div>
 
       <CardRail label="Experiences" className="md:grid-cols-2 md:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
-        {experiences.map((experience) => (
+        {entries.map(({ experience, products, href, fromPrice }) => (
           <ExperienceCard
             key={experience.slug}
-            href={`/experiences/${experience.slug}`}
+            href={href}
             image={experience.image}
             index={experience.index}
             time={experience.time}
@@ -51,8 +46,9 @@ export async function ExperienceCollection() {
             title={experience.title}
             subtitle={experience.tripType}
             description={experience.description}
-            price={formatFromPrice(experience)}
-            cta={experience.bookingMode === "quote" ? "Request a quote" : "Book now"}
+            // fromPrice is null only when every product is on request, so products[0] then formats as such.
+            price={formatFromPrice({ price: fromPrice ?? products[0].price })}
+            cta={products.length > 1 ? "Explore options" : products[0].bookingMode === "quote" ? "Request a quote" : "Book now"}
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 85vw"
           />
         ))}

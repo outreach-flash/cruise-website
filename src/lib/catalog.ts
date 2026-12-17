@@ -34,6 +34,7 @@ export function buildCatalog(experiences: ExperienceRecord[], products: ProductR
       return [
         {
           experience,
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to drop admin-only keys
           products: list.map(({ company: _c, own: _o, ...guest }) => guest),
           href: list.length === 1 ? `/experiences/${experience.slug}/${list[0].slug}` : `/experiences/${experience.slug}`,
           fromPrice: cheapest?.price ?? null,
