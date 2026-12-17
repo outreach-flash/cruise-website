@@ -10,7 +10,9 @@ export async function getCatalog(): Promise<CatalogEntry[]> {
   "use cache";
   cacheTag("experiences");
   const db = await getDb();
-  const [exps, prods] = await Promise.all([db.select().from(experiences), db.select().from(products)]);
+  const [exps, prods] = await Promise.all([db.select().from(experiences).where(isNull(experiences.deletedAt)),
+    db.select().from(products).where(isNull(products.deletedAt)),
+  ]);
   return buildCatalog(exps, prods);
 }
 
@@ -19,8 +21,8 @@ export async function getCatalogEntry(experienceSlug: string): Promise<CatalogEn
   cacheTag("experiences");
   const db = await getDb();
   const [exps, prods] = await Promise.all([
-    db.select().from(experiences).where(eq(experiences.slug, experienceSlug)),
-    db.select().from(products).where(eq(products.experienceSlug, experienceSlug)),
+    db.select().from(experiences).where(and(eq(experiences.slug, experienceSlug), isNull(experiences.deletedAt))),
+    db.select().from(products).where(and(eq(products.experienceSlug, experienceSlug), isNull(products.deletedAt))),
   ]);
   return buildCatalog(exps, prods)[0] ?? null;
 }

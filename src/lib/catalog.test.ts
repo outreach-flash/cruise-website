@@ -75,8 +75,13 @@ describe("findVisibleProduct / specimenCode", () => {
     expect(findVisibleProduct(entry, "a2")).toBeNull();
     expect(findVisibleProduct(null, "a1")).toBeNull();
   });
+  it("returns null for a product of another experience", () => {
+    const [entryA] = buildCatalog([exp("a"), exp("b", { sortOrder: 1 })], [prod("a1", "a"), prod("b1", "b")]);
+    expect(findVisibleProduct(entryA, "b1")).toBeNull();
+  });
   it("formats specimen codes", () => {
     expect(specimenCode(0)).toBe("WL-01");
+    expect(specimenCode(9)).toBe("WL-10");
     expect(specimenCode(11)).toBe("WL-12");
   });
 });
