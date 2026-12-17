@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defineAbilityFor, EDITOR_EXPERIENCE_FIELDS, pickPermitted } from "./ability";
+import { defineAbilityFor, EDITOR_EXPERIENCE_FIELDS, EDITOR_PRODUCT_FIELDS, pickPermitted } from "./ability";
 import type { StaffUser } from "./dal";
 
 const user = (role: StaffUser["role"]): StaffUser => ({ id: "u", name: "n", email: "e@x.y", role });
@@ -12,6 +12,7 @@ describe("owner", () => {
     expect(owner.can("update", "Experience", "enabled")).toBe(true);
     expect(owner.can("read", "Booking")).toBe(true);
     expect(owner.can("manage", "User")).toBe(true);
+    expect(owner.can("manage", "Product")).toBe(true);
   });
 });
 
@@ -27,8 +28,20 @@ describe("editor", () => {
     expect(editor.can("manage", "User")).toBe(false);
   });
   it("lists only content fields", () => {
-    expect(EDITOR_EXPERIENCE_FIELDS).toContain("gallery");
-    expect(EDITOR_EXPERIENCE_FIELDS).not.toContain("price");
+    expect(EDITOR_EXPERIENCE_FIELDS).toEqual(["title", "tripType", "shortName", "meta", "description", "chapter", "image", "time", "index"]);
+    expect(EDITOR_PRODUCT_FIELDS).toContain("gallery");
+    expect(EDITOR_PRODUCT_FIELDS).not.toContain("price");
+  });
+  it("cannot create, delete, move or switch groups live", () => {
+    expect(editor.can("manage", "Experience")).toBe(false);
+    expect(editor.can("update", "Experience", "enabled")).toBe(false);
+    expect(editor.can("update", "Experience", "sortOrder")).toBe(false);
+  });
+  it("edits product content only", () => {
+    expect(editor.can("read", "Product")).toBe(true);
+    expect(editor.can("update", "Product", "gallery")).toBe(true);
+    for (const f of ["price", "enabled", "company", "own", "featured", "sortOrder"]) expect(editor.can("update", "Product", f)).toBe(false);
+    expect(editor.can("manage", "Product")).toBe(false);
   });
 });
 

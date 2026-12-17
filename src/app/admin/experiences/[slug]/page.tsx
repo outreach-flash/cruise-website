@@ -7,22 +7,21 @@ import { and, count, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
 import { addDays } from "@/lib/admin/booking-stats";
-import { experienceWarnings, nextBookable } from "@/lib/admin/dashboard";
-import { EXPERIENCE_FORM_FIELDS } from "@/lib/admin/experience-form";
 import { requireAbility } from "@/lib/auth/dal";
-import { formatDate, formatFromPrice } from "@/lib/booking/format";
 import { todayISO } from "@/lib/booking/format";
-import { getExperience } from "@/lib/data/experiences";
-import { restoreExperience, updateExperience } from "./actions";
-import { Badge, LOADING, formatStamp } from "../../components";
+import { EDITOR_EXPERIENCE_FIELDS } from "@/lib/auth/ability";
+import { getAdminExperience, getAdminProducts } from "@/lib/data/experiences";
+import { deleteExperience, restoreExperience, setExperienceEnabled, updateExperience } from "./actions";
+import { Card, LOADING, formatStamp } from "../../components";
 import { RollNumber } from "../../RollNumber";
-import { ExperienceForm } from "./ExperienceForm";
+import { DeleteConfirm } from "../../DeleteConfirm";
+import { GroupForm } from "./GroupForm";
 import { LiveSwitch } from "./LiveSwitch";
 import { BackLink } from "../../BackLink";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { RiExternalLinkLine } from "@remixicon/react";
 
-export const metadata: Metadata = { title: "Edit experience" };
+export const metadata: Metadata = { title: "Experience" };
 
 // Admin edit screens may block on the session and the slug (no static shell per experience).
 export const instant = false;
@@ -60,16 +59,13 @@ function Stat({ label, hint, href, accent, children }: { label: string; hint: st
 async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "params">) {
   const { ability } = await requireAbility("update", "Experience");
   const { slug } = await params;
-  const record = await getExperience(slug, { includeDisabled: true });
+  const [record, productList] = await Promise.all([getAdminExperience(slug), getAdminProducts(slug)]);
   if (!record) notFound();
-  const editable = EXPERIENCE_FORM_FIELDS.filter((field) => ability.can("update", "Experience", field));
-
-  const today = todayISO();
-  const warnings = experienceWarnings(record, today);
-  const next = nextBookable(record, today);
-  const price = formatFromPrice(record);
+  const editable = EDITOR_EXPERIENCE_FIELDS.filter((field) => ability.can("update", "Experience", field));
 
   // Two narrow reads for the header, only for staff who may see bookings: awaiting-reply count and trips in the next 30 days.
+  // Experience-level: they cover every product of this experience.
+  const today = todayISO();
   let awaiting = 0;
   let upcoming = 0;
   const showBookings = ability.can("read", "Booking");
@@ -90,55 +86,56 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
     <>
       <header className="adm-xhead adm-rise" style={rise(0)}>
         <div className="min-w-0">
-          <h1 className="m-0 text-title-1-medium text-text-primary">{record.title}</h1>
+          <h1 className="m-0 text-title-1-medium text-text-primary">{record.title || "Untitled experience"}</h1>
           <p className="m-0 mt-1 text-body-regular text-text-secondary">
-            {record.tripType} · Updated {formatStamp(record.updatedAt)}
+            {record.tripType || "No subtitle yet"} · Updated {formatStamp(record.updatedAt)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <LiveSwitch slug={slug} enabled={record.enabled} canEdit={ability.can("update", "Experience", "enabled")} />
+          {/* slug is bound here on the server; the client never supplies which experience to change. */}
+          <LiveSwitch enabled={record.enabled} canEdit={ability.can("update", "Experience", "enabled")} onChange={setExperienceEnabled.bind(null, slug)} />
           <ButtonLink variant="secondary" href={`/experiences/${slug}`} trailingIcon={RiExternalLinkLine}>
             View public page
           </ButtonLink>
         </div>
       </header>
 
-      <div className="adm-kpis adm-rise mt-4" style={rise(1)}>
-        <Stat label="Price" hint={record.price.unit === "per_charter" ? "Per charter" : record.price.unit === "quote" ? "Guests request a quote" : "Per guest"}>
-          {price.value}
-        </Stat>
-        <Stat label="Next bookable" hint={next ? "First open day" : "Nothing open in 60 days"}>
-          {next ? formatDate(next) : "—"}
-        </Stat>
-        {showBookings && (
-          <>
-            <Stat label="Awaiting reply" hint="New requests" href={`/admin/bookings?status=new&exp=${slug}`} accent={awaiting > 0}>
-              <RollNumber value={awaiting} />
-            </Stat>
-            <Stat label="Trips, next 30 days" hint="Not cancelled" href={`/admin/bookings?exp=${slug}`}>
-              <RollNumber value={upcoming} />
-            </Stat>
-          </>
-        )}
-      </div>
-
-      {warnings.length > 0 && (
-        <ul className="adm-rise m-0 mt-3 flex list-none flex-wrap gap-2 p-0" style={rise(2)}>
-          {warnings.map((w) => (
-            <li key={w}>
-              <Badge tone="warn">⚠ {w}</Badge>
-            </li>
-          ))}
-        </ul>
+      {showBookings && (
+        <div className="adm-kpis adm-rise mt-4" style={rise(1)}>
+          <Stat label="Awaiting reply" hint="New requests" href={`/admin/bookings?status=new&exp=${slug}`} accent={awaiting > 0}>
+            <RollNumber value={awaiting} />
+          </Stat>
+          <Stat label="Trips, next 30 days" hint="Not cancelled" href={`/admin/bookings?exp=${slug}`}>
+            <RollNumber value={upcoming} />
+          </Stat>
+        </div>
       )}
 
-      {/* slug is bound here on the server; the client never supplies which experience to update. */}
-      <ExperienceForm
-        record={record}
-        editable={editable}
-        action={updateExperience.bind(null, slug)}
-        undo={restoreExperience.bind(null, slug)}
-      />
+      <Card title="Details" className="adm-rise mt-4">
+        <GroupForm record={record} editable={editable} action={updateExperience.bind(null, slug)} undo={restoreExperience.bind(null, slug)} />
+      </Card>
+
+      {/* Placeholder: the products table replaces this list. */}
+      <Card title="Products" className="adm-rise mt-4">
+        <ul className="adm-card-body m-0 grid list-none gap-1 p-0 text-body-regular text-text-secondary">
+          {productList.length === 0 && <li>No products yet.</li>}
+          {productList.map((p) => (
+            <li key={p.slug}>{p.title}</li>
+          ))}
+        </ul>
+      </Card>
+
+      {ability.can("manage", "Experience") && (
+        <Card title="Delete" className="adm-rise mt-4">
+          <DeleteConfirm
+            className="adm-card-body grid gap-2"
+            label="Delete experience"
+            question={`Delete this experience and its ${productList.length} ${productList.length === 1 ? "product" : "products"}? They disappear from the site and the admin. Existing bookings stay.`}
+            action={deleteExperience.bind(null, slug)}
+            redirectTo="/admin/experiences"
+          />
+        </Card>
+      )}
     </>
   );
 }
