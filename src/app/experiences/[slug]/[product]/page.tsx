@@ -7,16 +7,18 @@ import { BookingFlow } from "@/components/booking/BookingFlow";
 import { MobileBookBar } from "@/components/experience/MobileBookBar";
 import { ScreenPlaceholder } from "@/components/layout/Section";
 import { getBookingFields } from "@/lib/data/booking-fields";
-import { getExperience, getExperiences } from "@/lib/data/experiences";
+import { findVisibleProduct, specimenCode } from "@/lib/catalog";
+import { getCatalog, getCatalogEntry } from "@/lib/data/experiences";
 import { fieldsFor } from "@/lib/booking/custom-fields";
 import { formatFromPrice } from "@/lib/booking/format";
 
 export async function generateStaticParams() {
-  return (await getExperiences()).map((experience) => ({ slug: experience.slug }));
+  return (await getCatalog()).flatMap((entry) => entry.products.map((p) => ({ slug: entry.experience.slug, product: p.slug })));
 }
 
-export async function generateMetadata({ params }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
-  const experience = await getExperience((await params).slug);
+export async function generateMetadata({ params }: PageProps<"/experiences/[slug]/[product]">): Promise<Metadata> {
+  const { slug, product: productSlug } = await params;
+  const experience = findVisibleProduct(await getCatalogEntry(slug), productSlug);
   if (!experience) return {};
   return {
     title: `${experience.title} · ${experience.tripType}`,
@@ -25,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/experiences/[slug
   };
 }
 
-export default function ExperiencePage({ params }: PageProps<"/experiences/[slug]">) {
+export default function ExperiencePage({ params }: PageProps<"/experiences/[slug]/[product]">) {
   // URL data stays behind Suspense so the App Shell can be shared (Partial Prefetching).
   return (
     <Suspense fallback={<ScreenPlaceholder />}>
@@ -35,9 +37,12 @@ export default function ExperiencePage({ params }: PageProps<"/experiences/[slug
 }
 
 /** One page per experience: every detail visible on the left, booking pinned on the right. */
-async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
-  const experience = await getExperience((await params).slug);
-  if (!experience) notFound();
+async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]/[product]">, "params">) {
+  const { slug, product: productSlug } = await params;
+  const entry = await getCatalogEntry(slug);
+  const experience = findVisibleProduct(entry, productSlug);
+  if (!entry || !experience) notFound();
+  const specimen = specimenCode(entry.products.indexOf(experience));
   // Only what the form renders goes to the browser, not whole database rows.
   const guestFields = fieldsFor(await getBookingFields(), experience.slug, "customer").map(({ key, label, type, options, required }) => ({ key, label, type, options, required }));
 
@@ -59,6 +64,10 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
             <Link href="/#experiences" className="hover:text-ink-950">
               Experiences
             </Link>{" "}
+            /{" "}
+            <Link href={entry.products.length > 1 ? entry.href : "/#experiences"} className="hover:text-ink-950">
+              {entry.experience.title}
+            </Link>{" "}
             / {experience.title}
           </nav>
 
@@ -69,7 +78,7 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
             ))}
           </div>
 
-          <p className="eyebrow mb-2 mt-6 text-ink-700">{experience.tripType}</p>
+          <p className="eyebrow mb-2 mt-6 text-ink-700">{specimen} · {experience.tripType}</p>
           <h1 id="experience-title" className="display-heading mb-3 text-[clamp(40px,min(5vw,8dvh),72px)]">
             {experience.title}
           </h1>
@@ -127,7 +136,7 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
         </article>
 
         <div className="mt-10 lg:sticky lg:top-[calc(var(--header-h)+16px)] lg:mt-0">
-          <BookingFlow experience={experience} customFields={guestFields} />
+          <BookingFlow experienceSlug={entry.experience.slug} product={experience} customFields={guestFields} />
         </div>
       </div>
 

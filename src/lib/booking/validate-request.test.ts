@@ -7,6 +7,11 @@ import { validateBookingRequest } from "./validate-request";
 const today = "2027-01-10";
 const exp: ProductRecord = {
   ...experiences.find((e) => e.slug === "golden-hour-cruise")!,
+  experienceSlug: "golden-hour-cruise",
+  company: "",
+  own: true,
+  featured: false,
+  deletedAt: null,
   enabled: true,
   sortOrder: 0,
   bookingOpensOn: null,

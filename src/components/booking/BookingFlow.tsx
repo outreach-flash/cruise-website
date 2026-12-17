@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useReducer, useRef, useTransition, type FormEvent } from "react";
-import { submitBooking } from "@/app/experiences/[slug]/actions";
+import { submitBooking } from "@/app/experiences/[slug]/[product]/actions";
 import { Field } from "@/components/forms/Field";
 import type { ProductRecord } from "@/content/types";
 import { bookableRange, dateAvailability } from "@/lib/booking/availability";
@@ -130,7 +130,7 @@ const RENDERED_ERROR_KEYS = ["date", "time", "durationId", "packageId", "name", 
 /** The guest-facing part of a client-defined field; the server re-checks every answer against its own copy. */
 export type GuestField = Pick<FieldDef, "key" | "label" | "type" | "options" | "required">;
 
-export function BookingFlow({ experience, customFields = [] }: { experience: ProductRecord; customFields?: GuestField[] }) {
+export function BookingFlow({ experienceSlug, product: experience, customFields = [] }: { experienceSlug: string; product: ProductRecord; customFields?: GuestField[] }) {
   const [state, dispatch] = useReducer(reducer, experience, init);
   const minDate = useTodayISO();
   const formRef = useRef<HTMLFormElement>(null);
@@ -190,7 +190,7 @@ export function BookingFlow({ experience, customFields = [] }: { experience: Pro
     }
     const website = new FormData(event.currentTarget as HTMLFormElement).get("website");
     startTransition(async () => {
-      const result = await submitBooking(experience.slug, {
+      const result = await submitBooking(experienceSlug, experience.slug, {
         ...state.selection,
         contact: { name: state.contact.name, method: state.contact.method, value: reach(state.contact), notes: state.contact.notes || undefined },
         custom: validateCustomValues(asDefs(customFields), state.custom).values,

@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
 import { getBookingFields } from "@/lib/data/booking-fields";
-import { getExperience } from "@/lib/data/experiences";
+import { findVisibleProduct } from "@/lib/catalog";
+import { getCatalogEntry } from "@/lib/data/experiences";
 import { fieldsFor, validateCustomValues } from "@/lib/booking/custom-fields";
 import { createReference } from "@/lib/booking/reference";
 import type { BookingRequest } from "@/lib/booking/schema";
@@ -27,16 +28,19 @@ async function withinRateLimit(): Promise<boolean> {
   return env.BOOKING_LIMITER.limit({ key: ip }).then((r) => r.success, () => true);
 }
 
-/** Public endpoint: slug and input are untrusted; price and reference are always computed here. */
-export async function submitBooking(slug: string, input: BookingRequest): Promise<SubmitResult> {
+/** Public endpoint: slugs and input are untrusted; price and reference are always computed here. */
+export async function submitBooking(experienceSlug: string, productSlug: string, input: BookingRequest): Promise<SubmitResult> {
   try {
     if (!(await withinRateLimit())) return { ok: false, errors: { form: TOO_MANY } };
-    const exp = typeof slug === "string" ? await getExperience(slug) : null;
+    const exp =
+      typeof experienceSlug === "string" && typeof productSlug === "string"
+        ? findVisibleProduct(await getCatalogEntry(experienceSlug), productSlug)
+        : null;
     const result = validateBookingRequest(exp, input, todayISO());
     if (!result.ok) return result;
     const { data, summary } = result;
     // Definitions come from the database, never from the browser: the guest only supplies answers.
-    const defs = fieldsFor(await getBookingFields(), exp!.slug, "customer");
+    const defs = fieldsFor(await getBookingFields(), experienceSlug, "customer");
     const custom = validateCustomValues(defs, data.custom ?? {});
     if (Object.keys(custom.errors).length) {
       return { ok: false, errors: Object.fromEntries(Object.entries(custom.errors).map(([k, v]) => [`custom.${k}`, v])) };
@@ -48,7 +52,8 @@ export async function submitBooking(slug: string, input: BookingRequest): Promis
       try {
         await db.insert(bookings).values({
           reference,
-          experienceSlug: exp!.slug,
+          experienceSlug,
+          productSlug: exp!.slug,
           date: data.date,
           time: data.time,
           durationId: data.durationId || null,
