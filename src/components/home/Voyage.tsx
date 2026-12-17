@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import { gsap, useGSAP } from "@/components/motion/gsap";
 import Link from "next/link";
@@ -12,12 +12,17 @@ import { resolveChapterTimes, chapterTargetTime } from "@/lib/voyage-video";
 
 const CHAPTER_STOPS = [0.08, 0.4, 0.62, 0.88];
 // Video timestamp (seconds) at which each chapter is on screen. Edit these.
-const VIDEO_CHAPTER_TIMES = [1, 10, 15, 22] as const;
+const VIDEO_CHAPTER_TIMES = [2, 9, 15, 20] as const;
 // Known asset duration; used to resolve chapter times before metadata loads.
 const VIDEO_FALLBACK_DURATION = 30;
 // In-code toggle: true = scroll-driven video background; false = the previous
 // per-experience images crossfading at each chapter boundary.
-const USE_VIDEO_BACKGROUND = false;
+const USE_VIDEO_BACKGROUND = true;
+// Video is lazy-loaded when the stage approaches the viewport; the mobile
+// variant matches the max-md breakpoint.
+const VIDEO_SRC = "/videos/cruise-animation.mp4";
+const VIDEO_SRC_MOBILE = "/videos/cruise-animation-mobile.mp4";
+const VIDEO_POSTER = "/videos/cruise-animation-poster.jpg";
 const VIGNETTE =
   "bg-[linear-gradient(90deg,rgba(6,22,30,.88),rgba(6,22,30,.44)_44%,rgba(6,22,30,.06)_75%),linear-gradient(0deg,rgba(6,22,30,.68),transparent_42%,rgba(6,22,30,.36))] max-md:bg-[linear-gradient(0deg,rgba(6,22,30,.9)_0%,rgba(6,22,30,.4)_62%,rgba(6,22,30,.25))]";
 
@@ -40,10 +45,12 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const chapters = gsap.utils.toArray<HTMLElement>("[data-chapter]", stage.current);
+        const chapters = USE_VIDEO_BACKGROUND ? [] : gsap.utils.toArray<HTMLElement>("[data-chapter]", stage.current);
 
-        gsap.set(chapters[0], { autoAlpha: 1, y: 0 });
-        gsap.set(chapters.slice(1), { autoAlpha: 0, y: 30 });
+        if (chapters.length > 0) {
+          gsap.set(chapters[0], { autoAlpha: 1, y: 0 });
+          gsap.set(chapters.slice(1), { autoAlpha: 0, y: 30 });
+        }
 
         const video = USE_VIDEO_BACKGROUND ? videoRef.current : null;
         if (USE_VIDEO_BACKGROUND && video === null) return;
@@ -99,9 +106,15 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
               .to(media[i - 1], { opacity: 0, scale: 1.015, duration: 0.8 }, i)
               .to(media[i], { opacity: 1, scale: 1.025, duration: 0.8 }, i);
           }
-          timeline
-            .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
-            .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
+          if (chapters.length > 0) {
+            timeline
+              .to(chapters[i - 1], { autoAlpha: 0, y: -28, duration: 0.28 }, i)
+              .to(chapters[i], { autoAlpha: 1, y: 0, duration: 0.32 }, i + 0.22);
+          } else {
+            // Ghost tweens keep the scrub timeline at the same duration so
+            // scroll progress maps to the same chapter boundaries in video mode.
+            timeline.to({}, { duration: 0.28 }, i).to({}, { duration: 0.32 }, i + 0.22);
+          }
         }
         timeline.to({}, { duration: 0.8 });
         trigger.current = timeline.scrollTrigger ?? null;
@@ -143,6 +156,27 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
     { scope: root },
   );
 
+  // Defer the video fetch until the stage is one viewport away, so slow
+  // connections spend their bandwidth on the hero and fonts first.
+  useEffect(() => {
+    if (!USE_VIDEO_BACKGROUND) return;
+    const video = videoRef.current;
+    const stageEl = stage.current;
+    if (!video || !stageEl) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        if (video.src) return;
+        video.src = window.matchMedia("(max-width: 768px)").matches ? VIDEO_SRC_MOBILE : VIDEO_SRC;
+        video.load();
+      },
+      { rootMargin: "50%" },
+    );
+    observer.observe(stageEl);
+    return () => observer.disconnect();
+  }, []);
+
   const jumpTo = (index: number) => {
     const st = trigger.current;
     if (!st) return;
@@ -157,10 +191,10 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
           {USE_VIDEO_BACKGROUND ? (
             <video
               ref={videoRef}
-              src="/videos/cruise-animation.mp4"
               muted
               playsInline
-              preload="auto"
+              preload="none"
+              poster={VIDEO_POSTER}
               disablePictureInPicture
               tabIndex={-1}
               className="absolute inset-0 h-full w-full object-cover"
@@ -179,7 +213,7 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
               </div>
             ))
           )}
-          <div className={clsx("absolute inset-0", VIGNETTE)} />
+          {!USE_VIDEO_BACKGROUND && <div className={clsx("absolute inset-0", VIGNETTE)} />}
         </div>
 
         <div className="absolute inset-x-[var(--pad)] top-[calc(var(--header-h)+18px)] z-[3] flex justify-between border-t border-white/30 pt-3.5 text-[8px] uppercase tracking-[0.17em] max-md:text-[7px]">
@@ -187,18 +221,20 @@ export function Voyage({ experiences }: { experiences: Experience[] }) {
           <span className="max-md:hidden">A day in four chapters</span>
         </div>
 
-        <div className="absolute left-[var(--pad)] top-1/2 z-[2] grid w-[min(590px,55vw)] -translate-y-[42%] max-md:inset-x-[var(--pad)] max-md:bottom-[90px] max-md:top-auto max-md:w-auto max-md:translate-y-0">
-          {experiences.map((experience, index) => (
-            <article
-              key={experience.slug}
-              data-chapter
-              inert={active !== index}
-              className={clsx("col-start-1 row-start-1", index > 0 && "invisible opacity-0")}
-            >
-              <ChapterCopy experience={experience} />
-            </article>
-          ))}
-        </div>
+        {!USE_VIDEO_BACKGROUND && (
+          <div className="absolute left-[var(--pad)] top-1/2 z-[2] grid w-[min(590px,55vw)] -translate-y-[42%] max-md:inset-x-[var(--pad)] max-md:bottom-[90px] max-md:top-auto max-md:w-auto max-md:translate-y-0">
+            {experiences.map((experience, index) => (
+              <article
+                key={experience.slug}
+                data-chapter
+                inert={active !== index}
+                className={clsx("col-start-1 row-start-1", index > 0 && "invisible opacity-0")}
+              >
+                <ChapterCopy experience={experience} />
+              </article>
+            ))}
+          </div>
+        )}
 
         <div
           className="absolute right-[var(--pad)] top-1/2 z-[4] flex -translate-y-1/2 flex-col max-md:hidden"
