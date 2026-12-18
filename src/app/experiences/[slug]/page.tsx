@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +11,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
+  await connection();
   const entry = await getCatalogEntry((await params).slug);
   if (!entry) return { robots: { index: false } };
   const { experience } = entry;
@@ -30,6 +32,9 @@ export default function CabinetPage({ params }: PageProps<"/experiences/[slug]">
 }
 
 async function CabinetContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
+  // Per request, like the home page: a shell that holds catalog data is re-prerendered after
+  // updateTag("experiences"), and on Workers that re-render comes back without its shell (blank page).
+  await connection();
   const entry = await getCatalogEntry((await params).slug);
   if (!entry) notFound();
   if (entry.products.length === 1) redirect(entry.href);
