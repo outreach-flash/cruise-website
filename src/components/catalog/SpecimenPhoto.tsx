@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { ImageAsset } from "@/content/types";
+import { isMediaSrc } from "@/lib/media";
 
 /** The card's photo plate; if the image fails it swaps to an engraved-sea fallback graphic. */
 export function SpecimenPhoto({ image, sizes }: { image: ImageAsset; sizes: string }) {
@@ -23,6 +24,7 @@ export function SpecimenPhoto({ image, sizes }: { image: ImageAsset; sizes: stri
   return (
     <Image
       src={image.src}
+      unoptimized={isMediaSrc(image.src)}
       alt={image.alt}
       fill
       sizes={sizes}

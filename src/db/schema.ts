@@ -118,4 +118,15 @@ export const bookingEvents = sqliteTable("booking_events", {
   changes: json<{ field: string; from: unknown; to: unknown }[]>("changes").notNull(),
 }, (t) => [index("booking_events_booking_idx").on(t.bookingId, t.at)]);
 
+/** Uploaded photos in R2. `key` is `<sha256>-<width>x<height>.<ext>` (see `src/lib/media.ts`), `src` is `/media/<key>`. */
+export const media = sqliteTable("media", {
+  key: text("key").primaryKey(),
+  src: text("src").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  alt: text("alt").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+  deletedAt: text("deleted_at"),
+});
+
 export * from "./auth-schema";

@@ -62,6 +62,23 @@ npx opennextjs-cloudflare deploy   # real deploy: ask the owner first
 
 An untracked `bun.lock` makes OpenNext use bun. Delete it or keep it in sync with `package.json`.
 
+## 4b. Enable R2 photo uploads
+
+Photo uploads in the admin store files in an R2 bucket (`waterline-media`, binding `MEDIA`). R2 needs a payment method, so the binding ships commented out in `wrangler.jsonc` and deploys work without it: the photo pickers then offer only the built-in library and say "Photo uploads turn on once storage is set up". Locally, `npm run dev` and `npm run preview` use the `local` wrangler environment, which has a local-only bucket, so uploads work there without a card.
+
+After a payment method is added (Cloudflare dashboard > R2 > enable R2 if asked):
+
+1. Apply the `media` table migration (0008) to the remote database, if it is not there yet:
+   `npx wrangler d1 migrations apply DB --remote`
+2. Create the bucket, switch the binding on and regenerate types:
+   `npm run r2:enable`
+   (runs `wrangler r2 bucket create waterline-media`, uncomments the `r2_buckets` line in `wrangler.jsonc`, then `npm run cf-typegen`. Safe to run again.)
+3. Commit `wrangler.jsonc` and `cloudflare-env.d.ts`.
+4. Build and deploy as in section 4.
+5. Check: in `/admin`, open a product, upload a photo in "Main photo", save, and open the public page. The photo is served from `/media/<hash>-<w>x<h>.webp` with `Cache-Control: public, max-age=31536000, immutable`.
+
+Uploads are capped at 5 MB (the browser first scales them to at most 2000px and WebP). Files are named by content hash, so the same photo uploaded twice is stored once. To roll back, comment the `r2_buckets` line again and redeploy; pages that use uploaded photos then show broken images (`/media/*` answers 404), so switch those products back to library photos first.
+
 ## 5. First owner
 
 1. Open `https://<your-url>/admin/setup`, enter the `SETUP_TOKEN`, and create the owner.

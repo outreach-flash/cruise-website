@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { isMediaSrc } from "@/lib/media";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -154,7 +155,7 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
 function Photo({ image, className, sizes, priority }: { image: { src: string; alt: string }; className: string; sizes: string; priority?: boolean }) {
   return (
     <div className={`relative overflow-hidden bg-ink-900 ${className}`}>
-      <Image src={image.src} alt={image.alt} fill sizes={sizes} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="object-cover" />
+      <Image src={image.src} alt={image.alt} unoptimized={isMediaSrc(image.src)} fill sizes={sizes} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="object-cover" />
     </div>
   );
 }
