@@ -2,6 +2,7 @@ import { z } from "zod";
 import { images } from "../../content/images";
 import type { Choice, ExperienceOptions, ProductRecord, ImageAsset, PriceRule } from "../../content/types";
 import { MAX_EXTRAS } from "../booking/schema";
+import { imageFromKey } from "../media";
 
 const TEXT_FIELDS = [
   "title", "tripType", "description", "location", "duration", "highlight", "overview", "company",
@@ -24,8 +25,9 @@ const lines = (value: string) => value.split(/\r?\n/).map((line) => line.trim())
 const num = (value: string) => (value === "" ? NaN : Number(value));
 
 /** Library image by key; an unknown key yields an empty src that validation rejects. */
+/** A library or uploaded-media key to its image. Unknown keys give an empty src, which validation rejects. */
 function libraryImage(key: string, alt: string): ImageAsset {
-  const base: ImageAsset = Object.hasOwn(images, key) ? images[key as keyof typeof images] : { src: "", alt: "", width: 0, height: 0 };
+  const base: ImageAsset = imageFromKey(key) ?? { src: "", alt: "", width: 0, height: 0 };
   return { ...base, alt: alt || base.alt };
 }
 
@@ -119,13 +121,17 @@ const isoDate = z
 const loose = z.string().trim().max(5000);
 const required = loose.min(1, "Required.");
 
-const libraryImageSchema = (text: z.ZodString, draft: boolean) =>
+type KnownImage = Pick<ImageAsset, "src" | "width" | "height" | "position">;
+const sameImage = (a: KnownImage, b: KnownImage) => a.src === b.src && a.width === b.width && a.height === b.height && a.position === b.position;
+
+const libraryImageSchema = (text: z.ZodString, draft: boolean, media: readonly KnownImage[]) =>
   z
     .object({ src: z.string(), alt: text, width: z.number(), height: z.number(), position: z.string().optional() })
     .refine(
       (img) =>
         (draft && img.src === "") ||
-        Object.values(images).some((lib: ImageAsset) => lib.src === img.src && lib.width === img.width && lib.height === img.height && lib.position === img.position),
+        Object.values(images).some((lib: ImageAsset) => sameImage(lib, img)) ||
+        media.some((m) => sameImage({ ...m, position: undefined }, img)),
       "Choose a photo from the image library.",
     );
 
@@ -143,11 +149,11 @@ const choicesSchema = (text: z.ZodString) => z
   .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "Each choice needs a unique id.");
 
 /** `draft` is for hidden products: they may be saved half-filled, but every value still has the right shape. */
-function productSchema(draft: boolean) {
+function productSchema(draft: boolean, media: readonly KnownImage[]) {
   const text = draft ? loose : required;
   const list = z.array(required).max(50);
   const choices = choicesSchema(text);
-  const libraryImage = libraryImageSchema(text, draft);
+  const libraryImage = libraryImageSchema(text, draft, media);
   return z
   .object({
     title: required, company: required, own: z.boolean(), featured: z.boolean(),
@@ -212,12 +218,18 @@ function productSchema(draft: boolean) {
 
 export type ValidatedProduct = z.infer<ReturnType<typeof productSchema>>;
 
+export type ValidateProductOptions = {
+  draft?: boolean;
+  /** Uploaded photos that exist (from the `media` table). Without it only library photos pass, as before. */
+  media?: readonly { src: string; width: number; height: number }[];
+};
+
 /** Validates a whole (merged) record, nested values included. Error keys are dotted paths without array indexes. */
 export function validateProduct(
   input: unknown,
-  { draft = false }: { draft?: boolean } = {},
+  { draft = false, media = [] }: ValidateProductOptions = {},
 ): { ok: true; data: ValidatedProduct } | { ok: false; errors: Record<string, string> } {
-  const parsed = productSchema(draft).safeParse(input);
+  const parsed = productSchema(draft, media).safeParse(input);
   if (parsed.success) return { ok: true, data: parsed.data };
   const errors: Record<string, string> = {};
   for (const { path, message } of parsed.error.issues) {

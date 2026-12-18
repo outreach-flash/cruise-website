@@ -172,6 +172,20 @@ describe("validateProduct", () => {
     });
   });
 
+  it("accepts uploaded media only when it is in the known media list", () => {
+    const key = `${"a".repeat(64)}-1600x900.webp`;
+    const known = [{ src: `/media/${key}`, width: 1600, height: 900 }];
+    const withUpload = merged([["image.key", key], ["image.alt", "Deck at dusk"], ["gallery", `${key} | Deck at dusk`]]);
+    expect(withUpload.image).toEqual({ src: `/media/${key}`, alt: "Deck at dusk", width: 1600, height: 900 });
+    expect(validateProduct(withUpload, { media: known })).toMatchObject({ ok: true });
+    // No option: exactly as before, library only.
+    expect(validateProduct(withUpload)).toMatchObject({ ok: false, errors: { image: expect.any(String), gallery: expect.any(String) } });
+    // Same key shape but not uploaded, or dimensions that do not match the stored row.
+    const other = `${"b".repeat(64)}-1600x900.webp`;
+    expect(validateProduct(merged([["image.key", other], ["image.alt", "x"]]), { media: known })).toMatchObject({ ok: false, errors: { image: expect.any(String) } });
+    expect(validateProduct({ ...withUpload, image: { ...withUpload.image!, width: 10 } }, { media: known })).toMatchObject({ ok: false });
+  });
+
   it("rejects an empty title, guests max below min and duplicate choice ids", () => {
     const result = validateProduct({
       ...record,

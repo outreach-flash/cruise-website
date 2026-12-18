@@ -26,4 +26,5 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-initOpenNextCloudflareForDev();
+// The `local` wrangler environment adds a local-only R2 bucket, so uploads work in `next dev` before R2 is enabled.
+initOpenNextCloudflareForDev({ environment: "local" });

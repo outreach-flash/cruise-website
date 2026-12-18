@@ -63,7 +63,7 @@ import { cx, sortCx } from "@/utils/cx";
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
-export type ModalSize = "sm" | "md" | "lg" | "xl";
+export type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
 
 const styles = sortCx({
   overlay: "group/modal fixed inset-x-0 top-0 z-100 flex h-(--visual-viewport-height) items-center justify-center p-4 sm:p-6",
@@ -95,6 +95,19 @@ const styles = sortCx({
     md: "max-w-[480px]",
     lg: "max-w-[640px]",
     xl: "max-w-[800px]",
+    // Near full-screen from sm up, the whole screen on phones (see `full` below).
+    full: "h-full max-w-[1440px]",
+  },
+  // `full` moves more surface, so it moves less: a 0.95 scale and a fade, no blur, 200ms in and 160ms out.
+  full: {
+    overlay: "max-sm:p-0",
+    backdrop: "duration-200 group-data-[exiting]/modal:duration-160",
+    modal: [
+      "duration-200 data-[exiting]:duration-160",
+      "motion-safe:data-[entering]:scale-[0.95] motion-safe:data-[entering]:blur-none",
+      "motion-safe:data-[exiting]:scale-[0.95] motion-safe:data-[exiting]:blur-none",
+    ].join(" "),
+    dialog: "flex-1 max-sm:rounded-none max-sm:border-0",
   },
   icon: {
     default: "bg-background-tertiary-default text-foreground-icon-secondary",
@@ -142,7 +155,7 @@ export function ModalTrigger({ children, ...props }: ModalTriggerProps) {
 /* -------------------------------------------------------------------- modal */
 
 export interface ModalProps extends Omit<ModalOverlayProps, "children" | "className" | "style"> {
-  /** Panel width: 400, 480 (default), 640, or 800px. */
+  /** Panel width: 400, 480 (default), 640, or 800px; `full` fills the screen on phones and nearly so above. */
   size?: ModalSize;
   /** `alertdialog` for confirmations that interrupt the user; see AlertDialog. */
   role?: "dialog" | "alertdialog";
@@ -166,12 +179,13 @@ export function Modal({
   ...props
 }: ModalProps) {
   const direction = useDirection();
+  const full = size === "full";
 
   return (
-    <AriaModalOverlay {...props} dir={direction} isDismissable={isDismissable} className={cx(styles.overlay, overlayClassName)}>
-      <div aria-hidden className={styles.backdrop} />
-      <AriaModal className={cx(styles.modal, styles.size[size])}>
-        <ModalDialog role={role} aria-label={ariaLabel} className={className}>
+    <AriaModalOverlay {...props} dir={direction} isDismissable={isDismissable} className={cx(styles.overlay, full && styles.full.overlay, overlayClassName)}>
+      <div aria-hidden className={cx(styles.backdrop, full && styles.full.backdrop)} />
+      <AriaModal className={cx(styles.modal, styles.size[size], full && styles.full.modal)}>
+        <ModalDialog role={role} aria-label={ariaLabel} className={cx(full && styles.full.dialog, className)}>
           {children}
         </ModalDialog>
       </AriaModal>
