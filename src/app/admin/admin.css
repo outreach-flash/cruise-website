@@ -217,10 +217,7 @@ html:has(.admin) {
   --shadow-sidebar: none;
 }
 
-/* A product just added: slides into the table and glows for about 2s. Reduced motion keeps the glow, drops the slide. */
+/* A product just added: slides into the table and glows for about 2s (reduced motion: the global rule in globals.css stills it). */
 @keyframes adm-fresh-in { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes adm-fresh-glow { from, 60% { background: var(--color-accent-50); } }
 .adm-fresh { animation: adm-fresh-in 240ms var(--adm-ease-out), adm-fresh-glow 2s ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .adm-fresh { animation: adm-fresh-glow 2s ease-out; }
-}

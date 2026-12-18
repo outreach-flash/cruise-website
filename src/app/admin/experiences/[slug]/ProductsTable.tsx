@@ -68,9 +68,10 @@ export function ProductsTable({ experience, rows, products, canManage }: { exper
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [dialog, setDialog] = useState<{ finish?: ProductRecord } | null>(null);
+  // `open` apart from `finish`: the dialog keeps its product while it animates closed.
+  const [dialog, setDialog] = useState<{ open: boolean; finish?: ProductRecord }>({ open: false });
   const [fresh, setFresh] = useState("");
-  const finish = (slug: string) => setDialog({ finish: products.find((p) => p.slug === slug) });
+  const finish = (slug: string) => setDialog({ open: true, finish: products.find((p) => p.slug === slug) });
   // The new row's highlight lasts about two seconds.
   useEffect(() => {
     if (!fresh) return;
@@ -153,7 +154,7 @@ export function ProductsTable({ experience, rows, products, canManage }: { exper
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
         <p className="m-0 text-body-2-regular text-text-tertiary">Featured products show first on the site, then your own, then this order.</p>
         {canManage && (
-          <Button leadingIcon={RiAddLine} onClick={() => setDialog({})}>
+          <Button leadingIcon={RiAddLine} onClick={() => setDialog({ open: true })}>
             Add product
           </Button>
         )}
@@ -162,14 +163,14 @@ export function ProductsTable({ experience, rows, products, canManage }: { exper
         <ProductDialog
           experience={experience}
           products={products}
-          finish={dialog?.finish}
-          isOpen={!!dialog}
-          onOpenChange={(open) => !open && setDialog(null)}
+          finish={dialog.finish}
+          isOpen={dialog.open}
+          onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
           onDone={({ slug, title, live }) => {
-            setDialog(null);
+            setDialog((d) => ({ ...d, open: false }));
             setFresh(slug);
             router.refresh();
-            toast.success(dialog?.finish ? `${title} is live.` : `Added ${title}${live ? "" : ", hidden"}.`);
+            toast.success(dialog.finish ? `${title} is live.` : `Added ${title}${live ? "" : ", hidden"}.`);
           }}
         />
       )}

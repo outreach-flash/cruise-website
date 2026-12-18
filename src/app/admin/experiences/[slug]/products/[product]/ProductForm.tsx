@@ -146,8 +146,10 @@ export function ProductForm({ record, editable, action, undo }: Props) {
       const now = signatures(form);
       const changed = SECTION_IDS.filter((id) => (now.get(id) ?? "") !== (baseline.current.get(id) ?? ""));
       setDirty((prev) => (prev.join() === changed.join() ? prev : changed));
-      const next = readDraft(form);
-      setDraft((prev) => (sameDraft(prev, next) ? prev : next));
+      setDraft((prev) => {
+        const next = readDraft(form, prev);
+        return sameDraft(prev, next) ? prev : next;
+      });
       form.querySelectorAll("section[id]").forEach((sec) => sec.toggleAttribute("data-dirty", changed.includes(sec.id)));
     };
     let raf = 0;

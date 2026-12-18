@@ -266,9 +266,13 @@ export function PhotoFields() {
 }
 
 export type Draft = { title: string; tripType: string; location: string; duration: string; description: string; from: string; unit: string; imageKey: string; alt: string };
-export const readDraft = (form: HTMLFormElement): Draft => {
-  const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "";
-  return { title: v("title"), tripType: v("tripType"), location: v("location"), duration: v("duration"), description: v("description"), from: v("price.from"), unit: v("price.unit"), imageKey: v("image.key"), alt: v("image.alt") };
+/** The preview's values from the form; a field the form does not render (finish mode hides sections) keeps `fallback`'s. */
+export const readDraft = (form: HTMLFormElement, fallback: Draft): Draft => {
+  const v = (n: string, k: keyof Draft) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? fallback[k];
+  return {
+    title: v("title", "title"), tripType: v("tripType", "tripType"), location: v("location", "location"), duration: v("duration", "duration"),
+    description: v("description", "description"), from: v("price.from", "from"), unit: v("price.unit", "unit"), imageKey: v("image.key", "imageKey"), alt: v("image.alt", "alt"),
+  };
 };
 export const sameDraft = (a: Draft, b: Draft) => (Object.keys(a) as (keyof Draft)[]).every((k) => a[k] === b[k]);
 export const recordDraft = (record: ProductRecord): Draft => ({

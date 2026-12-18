@@ -146,6 +146,7 @@ type BodyProps = {
 
 function Body({ record, source, experience, finish, storageKey, header, onDone }: BodyProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  const done = useRef(false);
   const summaryId = useId();
   const [unit, setUnit] = useState<string>(record.price.unit);
   const [draft, setDraft] = useState<Draft>(() => recordDraft(record));
@@ -180,8 +181,10 @@ function Body({ record, source, experience, finish, storageKey, header, onDone }
         const next = r.ok ? {} : r.errors;
         return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
       });
-      const d = readDraft(form);
+      const d = readDraft(form, recordDraft(record));
       setDraft((prev) => (sameDraft(prev, d) ? prev : d));
+      // Once added or finished, the draft is gone for good: the closing form must not write it back.
+      if (done.current) return;
       try {
         localStorage.setItem(storageKey, JSON.stringify({ source, values: draftValues(data) }));
       } catch {
@@ -207,7 +210,7 @@ function Body({ record, source, experience, finish, storageKey, header, onDone }
       form.removeEventListener("input", schedule);
       form.removeEventListener("change", schedule);
     };
-  }, [finish, source, storageKey]);
+  }, [finish, record, source, storageKey]);
 
   // A field shows its error once the user has left it.
   const onBlur = (e: FocusEvent<HTMLFormElement>) => {
@@ -246,6 +249,7 @@ function Body({ record, source, experience, finish, storageKey, header, onDone }
     start(async () => {
       const r = finish ? await updateProduct(experience, finish.slug, undefined, data) : await addProduct(experience, data);
       if (r?.ok) {
+        done.current = true;
         onDone({ slug: "slug" in r ? r.slug : finish!.slug, title: "title" in r ? r.title : finish!.title, live });
         return;
       }
