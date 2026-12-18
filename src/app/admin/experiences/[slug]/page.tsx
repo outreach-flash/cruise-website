@@ -18,11 +18,10 @@ import { DeleteConfirm } from "../../DeleteConfirm";
 import { GroupForm } from "./GroupForm";
 import { LiveSwitch } from "./LiveSwitch";
 import { ProductsTable } from "./ProductsTable";
-import { ActionForm } from "../../ActionForm";
-import { Input } from "@/components/base/input/input";
-import { Segmented } from "./products/[product]/controls";
-import { createProduct } from "./products/[product]/actions";
 import { productWarnings } from "@/lib/admin/dashboard";
+import { missingForLive } from "@/lib/admin/new-product";
+import { getMediaLibrary, mediaUploadsEnabled } from "@/lib/data/media";
+import { MediaProvider } from "./products/[product]/controls";
 import { formatFromPrice } from "@/lib/booking/format";
 import { BackLink } from "../../BackLink";
 import { ButtonLink } from "@/components/base/buttons/button";
@@ -66,7 +65,9 @@ function Stat({ label, hint, href, accent, children }: { label: string; hint: st
 async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "params">) {
   const { ability } = await requireAbility("update", "Experience");
   const { slug } = await params;
-  const [record, productList] = await Promise.all([getAdminExperience(slug), getAdminProducts(slug)]);
+  const [record, productList, media, uploads] = await Promise.all([
+    getAdminExperience(slug), getAdminProducts(slug), getMediaLibrary(), mediaUploadsEnabled(),
+  ]);
   if (!record) notFound();
   const canManageProducts = ability.can("manage", "Product");
   const editable = EDITOR_EXPERIENCE_FIELDS.filter((field) => ability.can("update", "Experience", field));
@@ -124,21 +125,18 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
       </Card>
 
       <Card title="Products" className="adm-rise mt-4">
+        <MediaProvider media={media} uploads={uploads}>
         <ProductsTable
           experience={slug}
           canManage={canManageProducts}
+          // Full records feed the add / finish dialog (copying, prefilling); owner only, like the dialog.
+          products={canManageProducts ? productList : []}
           rows={productList.map((p) => ({
             slug: p.slug, title: p.title, company: p.company, own: p.own, featured: p.featured, enabled: p.enabled,
-            from: formatFromPrice(p).value, warnings: productWarnings(p, today),
+            from: formatFromPrice(p).value, warnings: productWarnings(p, today), missing: missingForLive(p, media),
           }))}
         />
-        {canManageProducts && (
-          <ActionForm action={createProduct.bind(null, slug)} submit="Create product" className="adm-card-body flex flex-wrap items-end gap-3 border-t border-separator-border">
-            <Input name="title" label="New product" placeholder="e.g. Harbour Supper" isRequired />
-            <Input name="company" label="Company" placeholder="Who runs it" isRequired />
-            <Segmented name="own" label="Run by" defaultValue="true" options={[{ value: "true", label: "Own" }, { value: "false", label: "Partner" }]} />
-          </ActionForm>
-        )}
+        </MediaProvider>
       </Card>
 
       {ability.can("manage", "Experience") && (

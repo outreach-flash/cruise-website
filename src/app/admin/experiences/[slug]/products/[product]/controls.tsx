@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiCloseLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { DateCalendar } from "@/components/base/date-picker/date-calendar";
+import { FileUpload } from "@/components/base/file-upload/file-upload";
 import { Input } from "@/components/base/input/input";
 import { NumberField } from "@/components/base/number-field/number-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
@@ -16,6 +17,8 @@ import { images } from "@/content/images";
 import type { Choice, ImageAsset, PriceRule } from "@/content/types";
 import { formatDate } from "@/lib/booking/format";
 import { slugify } from "@/lib/admin/slug";
+import { cx } from "@/utils/cx";
+import { imageFromKey, imageKeyOf, isMediaSrc, type MediaImage } from "@/lib/media";
 
 /**
  * Editor controls. Each one renders its own friendly UI and mirrors the result into hidden inputs named exactly like
@@ -26,7 +29,6 @@ const uid = (() => {
   let n = 0;
   return () => ++n;
 })();
-const imageKey = (img: ImageAsset) => Object.entries(images).find(([, lib]) => lib.src === img.src)?.[0] ?? "";
 
 export const Err = ({ id, children }: { id?: string; children?: ReactNode }) =>
   children ? <p id={id} role="alert" className="m-0 mt-1 text-caption-1-medium text-text-error-primary">{children}</p> : null;
@@ -200,21 +202,98 @@ export function Money({ name, defaultValue, disabled, quote }: { name: string; d
   );
 }
 
+type MediaLibrary = { media: MediaImage[]; uploads: boolean; mainImage?: ImageAsset; add: (m: MediaImage) => void };
+const MediaContext = createContext<MediaLibrary | null>(null);
+
+/**
+ * Gives `MainPhoto` and `GalleryPicker` the uploaded photos and the upload control. `uploads` is whether the R2
+ * binding exists (`mediaUploadsEnabled()`). `mainImage` is the saved main photo: `MainPhoto` falls back to it when its
+ * `defaultKey` is empty, which is what a library-only key lookup gives for an uploaded photo. Without a provider the
+ * pickers show the built-in library only, as before.
+ */
+export function MediaProvider({ media, uploads, mainImage, children }: { media: MediaImage[]; uploads: boolean; mainImage?: ImageAsset; children: ReactNode }) {
+  const [list, setList] = useState(media);
+  const add = (m: MediaImage) => setList((l) => [m, ...l.filter((x) => x.key !== m.key)]);
+  return <MediaContext value={{ media: list, uploads, mainImage, add }}>{children}</MediaContext>;
+}
+
+/** Uploaded photos the pickers offer (empty without a provider), for checks that must accept them. */
+export const useMediaImages = (): MediaImage[] => useContext(MediaContext)?.media ?? [];
+
+type PhotoChoice = { key: string; img: ImageAsset; label: string };
+
+/** Library photos, then uploads, then any selected key neither list has (kept so a save never drops it). */
+function usePhotoChoices(selected: string[]): PhotoChoice[] {
+  const lib = useContext(MediaContext);
+  const out: PhotoChoice[] = [
+    ...Object.entries(images).map(([key, img]) => ({ key, img, label: key })),
+    ...(lib?.media ?? []).map((m) => ({ key: m.key, img: m, label: "Uploaded" })),
+  ];
+  for (const key of selected) {
+    const img = !out.some((c) => c.key === key) && imageFromKey(key);
+    if (img) out.push({ key, img, label: "Uploaded" });
+  }
+  return out;
+}
+
+/** Browser side of an upload: at most 2000px on the long edge, re-encoded as WebP (Safari may fall back to PNG). */
+async function toWebp(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("This photo could not be read."))), "image/webp", 0.85));
+}
+
+function PhotoUpload({ onUploaded }: { onUploaded: (m: MediaImage) => void }) {
+  const lib = useContext(MediaContext);
+  const [status, setStatus] = useState<{ text: string; error?: boolean }>();
+  if (!lib) return null;
+  if (!lib.uploads) return <p className="m-0 text-caption-1-medium text-text-secondary">Photo uploads turn on once storage is set up.</p>;
+  const upload = async (file: File) => {
+    setStatus({ text: "Saving the photo…" });
+    try {
+      const body = new FormData();
+      body.set("file", await toWebp(file), "photo.webp");
+      const res = await fetch("/api/media", { method: "POST", body });
+      const data = (await res.json().catch(() => ({}))) as MediaImage & { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "The upload failed. Try again.");
+      lib.add(data);
+      onUploaded(data);
+      setStatus(undefined);
+    } catch (e) {
+      setStatus({ text: e instanceof Error ? e.message : "The upload failed. Try again.", error: true });
+    }
+  };
+  return (
+    <div className="grid gap-1">
+      <FileUpload allowedExtensions={["jpg", "jpeg", "png", "webp"]} maxBytes={30 * 1024 * 1024} onUploadComplete={upload} />
+      {status && <p role="status" className={cx("m-0 text-caption-1-medium", status.error ? "text-text-error-primary" : "text-text-secondary")}>{status.text}</p>}
+    </div>
+  );
+}
+
 export function MainPhoto({ defaultKey, defaultAlt, disabled, error }: { defaultKey: string; defaultAlt: string; disabled?: boolean; error?: string }) {
-  const [key, setKey] = useState(defaultKey);
+  const fallback = useContext(MediaContext)?.mainImage;
+  const [key, setKey] = useState(() => defaultKey || (fallback ? imageKeyOf(fallback) : ""));
+  const choices = usePhotoChoices([key]);
   return (
     <div className="grid gap-3">
       <div role="radiogroup" aria-label="Main photo" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Object.entries(images).map(([k, img]) => (
+        {choices.map(({ key: k, img, label }) => (
           <label key={k} className="cursor-pointer">
             <input type="radio" className="peer sr-only" name="ui-main-photo" checked={key === k} disabled={disabled} onChange={() => setKey(k)} />
             <span className="relative block aspect-[4/3] overflow-hidden rounded-lg border-2 border-transparent peer-checked:border-accent-500 peer-checked:ring-2 peer-checked:ring-copper-deep/30 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-copper-deep peer-disabled:opacity-60">
-              <Image src={img.src} alt={img.alt} fill sizes="200px" className="object-cover" />
+              <Image src={img.src} alt={img.alt} fill sizes="200px" unoptimized={isMediaSrc(img.src)} className="object-cover" />
             </span>
-            <span className="mt-1 block text-caption-1-semibold capitalize">{k}</span>
+            <span className="mt-1 block text-caption-1-semibold capitalize">{label}</span>
           </label>
         ))}
       </div>
+      {!disabled && <PhotoUpload onUploaded={(m) => setKey(m.key)} />}
       <input type="hidden" name="image.key" value={key} disabled={disabled} />
       <label className="field-label" htmlFor="f-image.alt">Describe the photo (alt text)</label>
       <input id="f-image.alt" name="image.alt" defaultValue={defaultAlt} disabled={disabled} className="field-input" />
@@ -224,29 +303,32 @@ export function MainPhoto({ defaultKey, defaultAlt, disabled, error }: { default
 }
 
 export function GalleryPicker({ gallery, disabled, error }: { gallery: ImageAsset[]; disabled?: boolean; error?: string }) {
-  const [sel, setSel] = useState(() => gallery.map((g) => ({ key: imageKey(g), alt: g.alt })));
-  const toggle = (key: string) => setSel(sel.some((s) => s.key === key) ? sel.filter((s) => s.key !== key) : [...sel, { key, alt: images[key as keyof typeof images].alt }]);
+  const [sel, setSel] = useState(() => gallery.map((g) => ({ key: imageKeyOf(g), alt: g.alt })));
+  const choices = usePhotoChoices(sel.map((s) => s.key));
+  const label = (key: string) => choices.find((c) => c.key === key)?.label ?? key;
+  const toggle = (key: string) => setSel(sel.some((s) => s.key === key) ? sel.filter((s) => s.key !== key) : [...sel, { key, alt: choices.find((c) => c.key === key)?.img.alt ?? "" }]);
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Object.entries(images).map(([k, img]) => {
+        {choices.map(({ key: k, img, label: name }) => {
           const n = sel.findIndex((s) => s.key === k) + 1;
           return (
             <button key={k} type="button" aria-pressed={n > 0} disabled={disabled} onClick={() => toggle(k)} className="relative cursor-pointer rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper-deep disabled:opacity-60">
               <span className={`relative block aspect-[4/3] overflow-hidden rounded-lg border-2 ${n ? "border-accent-500" : "border-transparent opacity-70"}`}>
-                <Image src={img.src} alt="" fill sizes="200px" className="object-cover" />
+                <Image src={img.src} alt="" fill sizes="200px" unoptimized={isMediaSrc(img.src)} className="object-cover" />
               </span>
-              <span className="mt-1 block text-caption-1-semibold capitalize">{k}</span>
+              <span className="mt-1 block text-caption-1-semibold capitalize">{name}</span>
               {n > 0 && <span className="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-accent-500 text-caption-1-semibold text-white">{n}</span>}
             </button>
           );
         })}
       </div>
+      {!disabled && <PhotoUpload onUploaded={(m) => setSel((cur) => (cur.some((s) => s.key === m.key) ? cur : [...cur, { key: m.key, alt: m.alt }]))} />}
       <p className="m-0 text-caption-1-medium text-text-secondary">Click photos to add or remove them. The numbers show the order on the page.</p>
       {sel.map((s, i) => (
         <div key={s.key} className="grid items-center gap-2 sm:grid-cols-[120px_1fr]">
-          <span className="text-caption-1-semibold capitalize">{i + 1}. {s.key}</span>
-          <input aria-label={`Alt text for ${s.key}`} value={s.alt} disabled={disabled} onChange={(e) => setSel(sel.map((x) => (x.key === s.key ? { ...x, alt: e.target.value } : x)))} className="field-input" />
+          <span className="text-caption-1-semibold capitalize">{i + 1}. {label(s.key)}</span>
+          <input aria-label={`Alt text for photo ${i + 1}`} value={s.alt} disabled={disabled} onChange={(e) => setSel(sel.map((x) => (x.key === s.key ? { ...x, alt: e.target.value } : x)))} className="field-input" />
         </div>
       ))}
       <input type="hidden" name="gallery" value={sel.map((s) => `${s.key} | ${s.alt.trim()}`).join("\n")} disabled={disabled} />
