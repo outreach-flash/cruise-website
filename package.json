@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --env local",
+    "cf:build": "opennextjs-cloudflare build && node scripts/patch-batcher.mjs",
+    "preview": "npm run cf:build && opennextjs-cloudflare preview --env local",
     "r2:enable": "node scripts/r2-enable.mjs",
     "test": "vitest run",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
