@@ -18,11 +18,8 @@ import { DeleteConfirm } from "../../DeleteConfirm";
 import { GroupForm } from "./GroupForm";
 import { LiveSwitch } from "./LiveSwitch";
 import { ProductsTable } from "./ProductsTable";
-import { ActionForm } from "../../ActionForm";
-import { Input } from "@/components/base/input/input";
-import { Segmented } from "./products/[product]/controls";
-import { createProduct } from "./products/[product]/actions";
 import { productWarnings } from "@/lib/admin/dashboard";
+import { missingForLive } from "@/lib/admin/new-product";
 import { formatFromPrice } from "@/lib/booking/format";
 import { BackLink } from "../../BackLink";
 import { ButtonLink } from "@/components/base/buttons/button";
@@ -127,18 +124,13 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]">, "
         <ProductsTable
           experience={slug}
           canManage={canManageProducts}
+          // Full records feed the add / finish dialog (copying, prefilling); owner only, like the dialog.
+          products={canManageProducts ? productList : []}
           rows={productList.map((p) => ({
             slug: p.slug, title: p.title, company: p.company, own: p.own, featured: p.featured, enabled: p.enabled,
-            from: formatFromPrice(p).value, warnings: productWarnings(p, today),
+            from: formatFromPrice(p).value, warnings: productWarnings(p, today), missing: missingForLive(p),
           }))}
         />
-        {canManageProducts && (
-          <ActionForm action={createProduct.bind(null, slug)} submit="Create product" className="adm-card-body flex flex-wrap items-end gap-3 border-t border-separator-border">
-            <Input name="title" label="New product" placeholder="e.g. Harbour Supper" isRequired />
-            <Input name="company" label="Company" placeholder="Who runs it" isRequired />
-            <Segmented name="own" label="Run by" defaultValue="true" options={[{ value: "true", label: "Own" }, { value: "false", label: "Partner" }]} />
-          </ActionForm>
-        )}
       </Card>
 
       {ability.can("manage", "Experience") && (
