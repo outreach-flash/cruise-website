@@ -1,3 +1,4 @@
+import { cx } from "@/utils/cx";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -77,8 +78,14 @@ async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]
             / {product.title}
           </nav>
 
-          <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:grid-rows-2">
-            <Photo image={lead} className="aspect-[4/3] sm:row-span-2 sm:aspect-auto" sizes="(min-width: 1024px) 40vw, 100vw" priority />
+          {/* 3 photos: lead takes its height from the two stacked beside it; fewer get fixed ratios so nothing collapses */}
+          <div className={cx("grid gap-2", rest.length === 2 && "sm:grid-cols-[2fr_1fr] sm:grid-rows-2", rest.length === 1 && "sm:grid-cols-2")}>
+            <Photo
+              image={lead}
+              className={rest.length === 2 ? "aspect-[4/3] sm:row-span-2 sm:aspect-auto" : rest.length === 1 ? "aspect-[4/3]" : "aspect-[4/3] sm:aspect-[21/9]"}
+              sizes={rest.length ? "(min-width: 1024px) 40vw, 100vw" : "(min-width: 1024px) 60vw, 100vw"}
+              priority
+            />
             {rest.map((image) => (
               <Photo key={image.src} image={image} className="aspect-[4/3] max-sm:hidden" sizes="(min-width: 1024px) 20vw, 33vw" />
             ))}
