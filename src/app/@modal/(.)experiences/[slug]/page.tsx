@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogModal } from "@/components/catalog/CatalogModal";
@@ -19,6 +20,9 @@ export default function CabinetModal({ params }: PageProps<"/experiences/[slug]"
 }
 
 async function CabinetModalContent({ params }: Pick<PageProps<"/experiences/[slug]">, "params">) {
+  // Per request, like the home page: a shell that holds catalog data is re-prerendered after
+  // updateTag("experiences"), and on Workers that re-render comes back without its shell (blank page).
+  await connection();
   const entry = await getCatalogEntry((await params).slug);
   if (!entry) notFound();
   if (entry.products.length === 1) redirect(entry.href);

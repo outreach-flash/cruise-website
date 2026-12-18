@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { isMediaSrc } from "@/lib/media";
@@ -18,6 +19,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/experiences/[slug]/[product]">): Promise<Metadata> {
+  await connection();
   const { slug, product: productSlug } = await params;
   const product = findVisibleProduct(await getCatalogEntry(slug), productSlug);
   if (!product) return { robots: { index: false } };
@@ -39,6 +41,9 @@ export default function ExperiencePage({ params }: PageProps<"/experiences/[slug
 
 /** One page per experience: every detail visible on the left, booking pinned on the right. */
 async function ExperienceContent({ params }: Pick<PageProps<"/experiences/[slug]/[product]">, "params">) {
+  // Per request, like the home page: a shell that holds catalog data is re-prerendered after
+  // updateTag("experiences"), and on Workers that re-render comes back without its shell (blank page).
+  await connection();
   const { slug, product: productSlug } = await params;
   const entry = await getCatalogEntry(slug);
   const product = findVisibleProduct(entry, productSlug);
