@@ -45,7 +45,7 @@ Instructions only; run each step by hand, in this order. The build reads only LO
 
 1. Back up remote D1: `npx wrangler d1 export DB --remote --output <file>`. Note the booking and experience counts.
 2. Migrate local D1 and seed it (section 3), so the build sees the new tables and data.
-3. Build: `npx opennextjs-cloudflare build`.
+3. Build: `npm run cf:build`.
 4. Apply the remote migrations, immediately followed by the deploy: `npx wrangler d1 migrations apply DB --remote`, then `npx opennextjs-cloudflare deploy`. 0006 adds the new tables and copies the data; 0007 drops columns the old worker still reads, so the old worker breaks between these two commands. Keep the gap short.
 5. Run once: `npx wrangler d1 execute DB --remote --command "UPDATE bookings SET product_slug = experience_slug WHERE product_slug = ''"`. This covers bookings made in the window. Running it twice does no harm.
 6. Verify the counts match the pre-migration ones.
@@ -54,11 +54,12 @@ Instructions only; run each step by hand, in this order. The build reads only LO
 ## 4. Build and deploy
 
 ```
-npx opennextjs-cloudflare build
+npm run cf:build                    # opennextjs-cloudflare build + scripts/patch-batcher.mjs
 npx opennextjs-cloudflare deploy   # real deploy: ask the owner first
 ```
 
 `opennextjs-cloudflare deploy` populates the cache and then deploys; do not use plain `wrangler deploy`.
+Always build with `npm run cf:build`, never plain `opennextjs-cloudflare build`: it patches Next's ResponseCache so a cancelled render cannot leave a page returning 500 ("promise was created by a request that has since ended") until the Worker restarts (opennextjs-cloudflare issue 1550). The build fails if the patch no longer applies.
 
 An untracked `bun.lock` makes OpenNext use bun. Delete it or keep it in sync with `package.json`.
 
