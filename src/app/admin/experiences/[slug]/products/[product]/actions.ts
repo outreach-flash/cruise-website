@@ -2,19 +2,17 @@
 
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { updateTag } from "next/cache";
-import { redirect } from "next/navigation";
-import { z } from "zod";
 import { getDb } from "@/db";
 import { products } from "@/db/schema";
 import { changedKeys } from "@/lib/admin/diff";
 import { parseProductForm, validateProduct } from "@/lib/admin/product-form";
+import { checkNewProduct, missingLabels } from "@/lib/admin/new-product";
 import { moveInOrder } from "@/lib/admin/reorder";
 import { uniqueSlug } from "@/lib/admin/slug";
 import { pickPermitted } from "@/lib/auth/ability";
 import { requireAbility } from "@/lib/auth/dal";
 import { getAdminExperience, getAdminProduct } from "@/lib/data/experiences";
 import { getMediaLibrary } from "@/lib/data/media";
-import type { ActionState } from "../../../../ActionForm";
 import type { UpdateState } from "../../actions";
 
 const LABELS: Record<string, string> = { tripType: "subtitle", meetingPoint: "meeting point", company: "company" };
@@ -120,18 +118,19 @@ export async function moveProduct(experienceSlug: string, slug: string, dir: "up
   return { ok: true };
 }
 
-const createSchema = z.object({
-  title: z.string().trim().min(1, "Give the product a title.").max(80),
-  company: z.string().trim().min(1, "Enter the company that runs it.").max(80),
-  own: z.enum(["true", "false"]),
-});
+export type AddProductState = { ok: true; slug: string; title: string } | { ok: false; message: string; errors?: Record<string, string> };
 
-/** New products start hidden and blank: the owner fills them in, then switches them live. */
-export async function createProduct(experienceSlug: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+/**
+ * The "Add product" dialog: the whole form, checked like a product going live whichever button was pressed
+ * (`intent` = "live" adds it live, anything else hidden). Returns the new slug rather than redirecting, so the
+ * dialog can close and the table can show the new row.
+ */
+export async function addProduct(experienceSlug: string, form: FormData): Promise<AddProductState> {
   await requireAbility("manage", "Product");
   if (!(await getAdminExperience(experienceSlug))) return { ok: false, message: "Experience not found." };
-  const parsed = createSchema.safeParse({ title: form.get("title"), company: form.get("company"), own: form.get("own") ?? "false" });
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const live = form.get("intent") === "live";
+  const result = checkNewProduct(form, live, await getMediaLibrary());
+  if (!result.ok) return { ok: false, errors: result.errors, message: `Fill in the ${missingLabels(result.errors).join(", ").toLowerCase()} first.` };
 
   const db = await getDb();
   // All products, deleted ones too: the slug is the primary key and is unique across experiences.
@@ -142,21 +141,15 @@ export async function createProduct(experienceSlug: string, _prev: ActionState, 
     .where(and(eq(products.experienceSlug, experienceSlug), isNull(products.deletedAt)))
     .orderBy(desc(products.sortOrder))
     .limit(1);
-  const slug = uniqueSlug(parsed.data.title, new Set(all.map((r) => r.slug)));
+  const slug = uniqueSlug(result.data.title, new Set(all.map((r) => r.slug)));
   try {
     await db.insert(products).values({
-      slug, experienceSlug, title: parsed.data.title, company: parsed.data.company, own: parsed.data.own === "true", featured: false,
-      tripType: "", description: "", location: "", duration: "", highlight: "", overview: "",
-      bookingMode: "quote", price: { from: null, unit: "quote", currency: "INR" },
-      image: { src: "", alt: "", width: 0, height: 0 }, gallery: [], highlights: [], schedule: [], inclusions: [], exclusions: [],
-      meetingPoint: { name: "", address: "", instructions: "" }, policies: [],
-      options: { timeLabel: "", times: [], guests: { min: 1, max: 10, label: "Guests" } },
-      blockedDates: [], priceRules: [], placeholder: false,
-      enabled: false, sortOrder: (last?.sortOrder ?? -1) + 1, deletedAt: null, updatedAt: new Date().toISOString(),
+      ...result.data, slug, experienceSlug, featured: false, enabled: live, placeholder: false,
+      sortOrder: (last?.sortOrder ?? -1) + 1, deletedAt: null, updatedAt: new Date().toISOString(),
     });
   } catch {
-    return { ok: false, message: "Could not create it. Try again." };
+    return { ok: false, message: "Could not add it. Try again." };
   }
   updateTag("experiences");
-  redirect(`/admin/experiences/${experienceSlug}/products/${slug}`);
+  return { ok: true, slug, title: result.data.title };
 }

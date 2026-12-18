@@ -217,6 +217,9 @@ export function MediaProvider({ media, uploads, mainImage, children }: { media: 
   return <MediaContext value={{ media: list, uploads, mainImage, add }}>{children}</MediaContext>;
 }
 
+/** Uploaded photos the pickers offer (empty without a provider), for checks that must accept them. */
+export const useMediaImages = (): MediaImage[] => useContext(MediaContext)?.media ?? [];
+
 type PhotoChoice = { key: string; img: ImageAsset; label: string };
 
 /** Library photos, then uploads, then any selected key neither list has (kept so a save never drops it). */
