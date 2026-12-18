@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
 import type { ImageAsset } from "@/content/types";
+import { isMediaSrc } from "@/lib/media";
 
 export interface ExperienceCardProps {
   href: string;
@@ -50,6 +51,7 @@ export function ExperienceCard({
       <div className="relative mb-[clamp(12px,2.6dvh,24px)] min-h-[110px] flex-1 overflow-hidden bg-ink-900 text-white">
         <Image
           src={image.src}
+          unoptimized={isMediaSrc(image.src)}
           alt={image.alt}
           fill
           sizes={sizes}

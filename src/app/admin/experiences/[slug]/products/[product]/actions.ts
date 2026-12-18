@@ -13,6 +13,7 @@ import { uniqueSlug } from "@/lib/admin/slug";
 import { pickPermitted } from "@/lib/auth/ability";
 import { requireAbility } from "@/lib/auth/dal";
 import { getAdminExperience, getAdminProduct } from "@/lib/data/experiences";
+import { getMediaLibrary } from "@/lib/data/media";
 import type { ActionState } from "../../../../ActionForm";
 import type { UpdateState } from "../../actions";
 
@@ -41,7 +42,7 @@ async function save(experienceSlug: string, slug: string, input: Record<string, 
   if (dropped.length) console.warn("[admin] dropped fields the user may not update", { userId: user.id, slug, dropped });
 
   const merged = { ...record, ...permitted } as typeof record;
-  const result = validateProduct(merged, { draft: !merged.enabled });
+  const result = validateProduct(merged, { draft: !merged.enabled, media: await getMediaLibrary() });
   if (!result.ok) {
     const goingLive = permitted.enabled === true && !record.enabled;
     const missing = [...new Set(Object.keys(result.errors).map(fieldName))].join(", ");

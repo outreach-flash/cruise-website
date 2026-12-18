@@ -7,12 +7,14 @@ import { RiExternalLinkLine } from "@remixicon/react";
 import { PRODUCT_FORM_FIELDS } from "@/lib/admin/product-form";
 import { requireAbility } from "@/lib/auth/dal";
 import { getAdminProduct } from "@/lib/data/experiences";
+import { getMediaLibrary, mediaUploadsEnabled } from "@/lib/data/media";
 import { BackLink } from "../../../../BackLink";
 import { Card, LOADING, formatStamp } from "../../../../components";
 import { DeleteConfirm } from "../../../../DeleteConfirm";
 import { FeaturedSwitch } from "../../FeaturedSwitch";
 import { LiveSwitch } from "../../LiveSwitch";
 import { deleteProduct, restoreProduct, setProductEnabled, setProductFeatured, updateProduct } from "./actions";
+import { MediaProvider } from "./controls";
 import { ProductForm } from "./ProductForm";
 
 export const metadata: Metadata = { title: "Product" };
@@ -37,6 +39,7 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]/prod
   const { slug: experience, product } = await params;
   const record = await getAdminProduct(product);
   if (!record || record.experienceSlug !== experience) notFound();
+  const [media, uploads] = await Promise.all([getMediaLibrary(), mediaUploadsEnabled()]);
   const editable = PRODUCT_FORM_FIELDS.filter((field) => ability.can("update", "Product", field));
 
   return (
@@ -60,7 +63,9 @@ async function Editor({ params }: Pick<PageProps<"/admin/experiences/[slug]/prod
       </header>
 
       <Card title="Details" className="adm-rise mt-4">
-        <ProductForm record={record} editable={editable} action={updateProduct.bind(null, experience, product)} undo={restoreProduct.bind(null, experience, product)} />
+        <MediaProvider media={media} uploads={uploads} mainImage={record.image}>
+          <ProductForm record={record} editable={editable} action={updateProduct.bind(null, experience, product)} undo={restoreProduct.bind(null, experience, product)} />
+        </MediaProvider>
       </Card>
 
       {ability.can("manage", "Product") && (
