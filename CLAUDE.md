@@ -25,11 +25,14 @@ npx tsc --noEmit            # on a clean checkout run `npx next typegen` first (
 npm test                    # vitest run; tests are src/**/*.test.ts
 npx vitest run src/lib/booking/pricing.test.ts   # single file
 npx vitest run -t "name"                         # single test by name
+npm run e2e                 # Playwright (e2e/), starts next dev on :3000 against local D1; needs Chrome installed
 npm run db:generate         # drizzle-kit: new migration in drizzle/ from src/db/schema.ts
 npm run db:migrate:local
 npx wrangler d1 execute DB --local --file scripts/seed-experiences.sql
 npm run cf-typegen          # after changing bindings in wrangler.jsonc
 ```
+
+Test layers: `*.test.ts` units; `*.int.test.ts` integrations run real actions and queries on an in-memory SQLite built from `drizzle/` (`src/test/db.ts`); `e2e/*.spec.ts` browser specs read expectations from local D1, so seed it first (`docs/local-testing.md`). Playwright writes to `playwright-output/`, never `test-results/`.
 
 Local setup (`.dev.vars`, first owner) is in `docs/local-testing.md`; the full test plan is `docs/testing-guide.md`; deploys are in `docs/deploy-cloudflare.md`.
 
