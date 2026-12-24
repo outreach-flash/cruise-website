@@ -13,6 +13,7 @@
     "preview": "npm run cf:build && opennextjs-cloudflare preview --env local",
     "r2:enable": "node scripts/r2-enable.mjs",
     "test": "vitest run",
+    "e2e": "playwright test",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
@@ -42,6 +43,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
